@@ -50,6 +50,12 @@ uv run insider-whales build-features       # point-in-time features and developm
 
 Feature definitions and coverage: `docs/data/features.md`.
 
+```bash
+uv run insider-whales research-universe     # assign every event to a research tier (1, 2, 3, 0)
+```
+
+Writes `data/processed/features/event_tiers.parquet` and `docs/data/research-universe.md`. Tier 1 (research-ready) is the only set used to size portfolios and choose strategies; rules and counts are in that document.
+
 ## Event study
 
 ```bash
@@ -69,7 +75,7 @@ uv run insider-whales pipeline --start build-features
 uv run insider-whales verify-determinism    # run the offline analysis steps twice and compare every output
 ```
 
-Pipeline steps, in order: `ingest-sec`, `build-universe`, `fetch-prices --all`, `fetch-benchmarks`, `build-fundamentals`, `build-sectors`, `build-features`, `coverage`, `event-study`, `report`. Network steps are resumable and skip cached work; a failed step stops the run and the manifest still records it. `reports/run_manifest.json` holds the git commit, package, Python and Polars versions, seed, config and config hash, SEC data versions, per-step status and timings, and content digests of every analysis output. It is the only file with wall-clock time. The report contains no timestamps, so identical inputs give an identical file.
+Pipeline steps, in order: `ingest-sec`, `build-universe`, `fetch-prices --all`, `fetch-benchmarks`, `build-fundamentals`, `build-sectors`, `coverage`, `build-features`, `research-universe`, `event-study`, `report`. Network steps are resumable and skip cached work; a failed step stops the run and the manifest still records it. `reports/run_manifest.json` holds the git commit, package, Python and Polars versions, seed, config and config hash, SEC data versions, per-step status and timings, and content digests of every analysis output. It is the only file with wall-clock time. The report contains no timestamps, so identical inputs give an identical file.
 
 ## Layout
 

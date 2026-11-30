@@ -230,6 +230,7 @@ def event_study_section(
     paths: pl.DataFrame | None,
     subgroups: pl.DataFrame | None,
     first: list[bool],
+    tier1: pl.DataFrame | None = None,
 ) -> str:
     if headline is None:
         return _missing("Event-study results", "insider-whales event-study")
@@ -249,6 +250,12 @@ def event_study_section(
                 "20-day dollar volume at least $2M):</p>"
             )
             out.append(_table(HEADLINE_HEAD, _headline_rows(tradable, direction)))
+        if tier1 is not None:
+            out.append(
+                "<p class='note'>Tier 1 (research-ready: point-in-time eligible, priced, liquid, "
+                "reliable ticker mapping), the only set used for strategy selection:</p>"
+            )
+            out.append(_table(HEADLINE_HEAD, _headline_rows(tier1, direction)))
         if paths is not None:
             sub = paths.filter(pl.col("direction") == direction).sort("day")
             fig = go.Figure()
@@ -317,6 +324,7 @@ def render_report(
     tradable: pl.DataFrame | None,
     paths: pl.DataFrame | None,
     subgroups: pl.DataFrame | None,
+    tier1: pl.DataFrame | None = None,
 ) -> str:
     first = [True]
     dev = settings.splits.development
@@ -328,7 +336,7 @@ def render_report(
         "(<code>run_manifest.json</code>) records versions, inputs and timings.</p>",
         data_quality_section(dq),
         coverage_section(cov, first),
-        event_study_section(headline, tradable, paths, subgroups, first),
+        event_study_section(headline, tradable, paths, subgroups, first, tier1),
         "<h2>4. Limitations</h2><ul>"
         + "".join(f"<li>{html.escape(x)}</li>" for x in LIMITATIONS)
         + "</ul>",
@@ -351,6 +359,7 @@ def build_report(settings: Settings, out_path: Path | None = None) -> Path:
         _read_csv(study / "headline_tradable.csv"),
         _read_csv(study / "paths.csv"),
         _read_csv(study / "subgroups.csv"),
+        _read_csv(study / "headline_tier1.csv"),
     )
     path = out_path or reports / "report.html"
     path.parent.mkdir(parents=True, exist_ok=True)

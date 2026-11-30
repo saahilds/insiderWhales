@@ -168,6 +168,8 @@ def test_step_selection():
     assert "event-study" in offline
     assert [s.name for s in pipeline.select_steps(start="coverage")] == [
         "coverage",
+        "build-features",
+        "research-universe",
         "event-study",
         "report",
     ]
@@ -197,8 +199,8 @@ def test_pipeline_stops_at_a_failed_step_and_still_writes_the_manifest(settings,
     records, path = pipeline.run_pipeline(
         settings, offline=True, start="build-sectors", say=lambda _: None
     )
-    assert calls == ["build-sectors", "build-features", "coverage"]
-    assert [r["status"] for r in records] == ["ok", "ok", "failed"]
+    assert calls == ["build-sectors", "coverage"]
+    assert [r["status"] for r in records] == ["ok", "failed"]
     assert json.loads(path.read_text())["steps"][-1]["name"] == "coverage"
 
 

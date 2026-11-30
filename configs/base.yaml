@@ -43,6 +43,8 @@ universe:
   min_market_cap: 300_000_000
   min_adv_dollars: 2_000_000
   adv_window_days: 20
+  min_mapping_confidence: medium   # low | medium | high; drops issuer-fallback tickers
+  unknown_market_cap: exclude      # exclude (baseline) | admit (sensitivity)
   market_cap_groups:
     small: [300_000_000, 2_000_000_000]
     mid: [2_000_000_000, 10_000_000_000]

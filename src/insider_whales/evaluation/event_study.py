@@ -24,6 +24,7 @@ from insider_whales.evaluation.inference import (
     winsorize,
 )
 from insider_whales.evaluation.matched_controls import FEATURES, K, match_controls, prepare_pool
+from insider_whales.evaluation.research_universe import TIER_LABELS, tier3_stress
 from insider_whales.features.market import daily_market_features
 from insider_whales.features.outcomes import forward_returns
 from insider_whales.ingestion.price_runner import prices_dir
@@ -45,6 +46,7 @@ def load_study_events(settings: Settings) -> pl.DataFrame:
         columns=["event_id", "symbol_used", "entry_session"],
     )
     outcomes = pl.read_parquet(fdir / "event_outcomes.parquet").drop("entry_date", "entry_price")
+    tiers = pl.read_parquet(fdir / "event_tiers.parquet").select("event_id", "tier", "pit_eligible")
     sic = pl.read_parquet(settings.data_dir / "processed" / "sec" / "sic.parquet").select(
         "issuer_cik", "sector_etf"
     )
@@ -53,6 +55,7 @@ def load_study_events(settings: Settings) -> pl.DataFrame:
         feats.join(ep, on="event_id")
         .join(sic, on="issuer_cik", how="left")
         .join(outcomes, on="event_id", how="left")
+        .join(tiers, on="event_id", how="left")
         .filter(
             pl.col("is_conservative_set")
             & (pl.col("price_status") == "ok")
@@ -65,6 +68,7 @@ def load_study_events(settings: Settings) -> pl.DataFrame:
         pl.col("direction").replace_strict({"P": "purchase", "S": "sale"}),
         ((pl.col("vwap") >= MIN_PRICE) & (pl.col("mkt_adv_20") >= MIN_ADV)).alias("tradable"),
         pl.col("entry_session").dt.year().alias("entry_year"),
+        pl.col("tier").replace_strict(TIER_LABELS, default=None).alias("tier_label"),
         (pl.col("entry_session").dt.year() * 12 + pl.col("entry_session").dt.month()).alias(
             "entry_month"
         ),
@@ -328,6 +332,7 @@ def add_buckets(events: pl.DataFrame) -> pl.DataFrame:
 
 
 SUBGROUPS = {
+    "tier_label": "Research tier",
     "plan_status": "Trading plan status",
     "role_norm": "Insider role",
     "mcap_group": "Market-cap group",
@@ -492,6 +497,25 @@ def run_event_study(settings: Settings) -> dict[str, Any]:
     headline = _stable(summarize(events, horizons))
     tradable = _stable(summarize(events.filter(pl.col("tradable")), horizons))
     ctime = _stable(calendar_time(events, horizons))
+    tier1 = _stable(summarize(events.filter(pl.col("tier") == 1), horizons))
+    tier_table = _stable(
+        summarize(
+            events.filter(pl.col("tier_label").is_not_null()).with_columns(
+                pl.col("tier_label").alias("value")
+            ),
+            horizons,
+            by=["value"],
+        )
+    )
+    tiers = pl.read_parquet(settings.data_dir / "processed" / "features" / "event_tiers.parquet")
+    stress = _stable(
+        tier3_stress(
+            tiers,
+            events,
+            horizons,
+            settings.delisting.assumed_return_performance_delist,
+        )
+    )
     subgroups = []
     for column in SUBGROUPS:
         df = summarize(
@@ -511,6 +535,9 @@ def run_event_study(settings: Settings) -> dict[str, Any]:
     for name, table in (
         ("headline", headline),
         ("headline_tradable", tradable),
+        ("headline_tier1", tier1),
+        ("by_tier", tier_table),
+        ("tier3_stress", stress),
         ("calendar_time", ctime),
         ("subgroups", subgroups_df),
         ("paths", paths),
@@ -520,6 +547,9 @@ def run_event_study(settings: Settings) -> dict[str, Any]:
         "events": events,
         "headline": headline,
         "tradable": tradable,
+        "tier1": tier1,
+        "by_tier": tier_table,
+        "tier3_stress": stress,
         "calendar_time": ctime,
         "subgroups": subgroups_df,
         "paths": paths,

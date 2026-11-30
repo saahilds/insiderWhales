@@ -428,6 +428,17 @@ def build_sectors_cmd(config: ConfigOpt = None) -> None:
     )
 
 
+@app.command("research-universe")
+def research_universe(config: ConfigOpt = None) -> None:
+    """Assign every event to a research tier (point-in-time eligibility plus data readiness)."""
+    from insider_whales.evaluation.research_universe import run_research_universe
+
+    result = run_research_universe(load_settings(config))
+    counts = result["tiers"].group_by("tier").len().sort("tier")
+    summary = ", ".join(f"tier {r['tier']}: {r['len']:,}" for r in counts.iter_rows(named=True))
+    typer.echo(f"{result['tiers'].height:,} events ({summary}); wrote {result['doc']}")
+
+
 @app.command("event-study")
 def event_study(config: ConfigOpt = None) -> None:
     """Baseline event study on the development period (2015-2020)."""

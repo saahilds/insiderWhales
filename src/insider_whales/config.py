@@ -86,6 +86,10 @@ class UniverseConfig(_Strict):
     min_market_cap: float = 300e6
     min_adv_dollars: float = 2e6
     adv_window_days: int = 20
+    min_mapping_confidence: Literal["low", "medium", "high"] = "medium"
+    # "exclude": events without a market-cap proxy are never eligible (baseline).
+    # "admit": they are eligible when price and liquidity pass (a reported sensitivity).
+    unknown_market_cap: Literal["exclude", "admit"] = "exclude"
     market_cap_groups: dict[str, tuple[float, float | None]]
 
 

@@ -20,6 +20,10 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 - [x] PR 11: event study engine and baseline results on development data (T18) (`build-sectors`, `event-study`)
 - [x] PR 12: reporting v1, run manifest, end-to-end pipeline (T17) (`report`, `pipeline`, `verify-determinism`)
 
+## Milestone 2b: Research-ready universe
+
+- [x] Universe PR: point-in-time eligibility plus data readiness, Tier 1/2/3 reporting, Tier 3 stress, free delisted-coverage spike (`research-universe`)
+
 ## Milestone 3: Strategy research
 
 - [ ] PR 13: strategy interface, S0–S3

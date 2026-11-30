@@ -34,8 +34,9 @@ STEPS: tuple[Step, ...] = (
     Step("fetch-benchmarks", ("fetch-benchmarks",), network=True),
     Step("build-fundamentals", ("build-fundamentals",)),
     Step("build-sectors", ("build-sectors",)),
-    Step("build-features", ("build-features",)),
     Step("coverage", ("coverage",)),
+    Step("build-features", ("build-features",)),
+    Step("research-universe", ("research-universe",)),
     Step("event-study", ("event-study",)),
     Step("report", ("report",)),
 )

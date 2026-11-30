@@ -80,6 +80,43 @@ def _subgroup_table(df: pl.DataFrame, grouping: str, direction: str, horizon: in
     return out
 
 
+def _tier_table(df: pl.DataFrame, direction: str) -> list[str]:
+    out = [
+        "| Tier | Horizon | Events | Issuers | Mean raw | Mean minus SPY | "
+        "Mean minus matched controls | 95% CI (controls) |",
+        "|" + "---|" * 8,
+    ]
+    sub = df.filter((pl.col("direction") == direction) & pl.col("horizon").is_in([20, 60, 120]))
+    for r in sub.sort("value", "horizon").iter_rows(named=True):
+        out.append(
+            f"| {r['value']} | {r['horizon']} | {r['n']:,} | {r.get('issuers', 0):,} | "
+            f"{_p(r.get('mean'))} | {_p(r.get('mkt_mean'))} | {_p(r.get('exc_mean'))} | "
+            f"{_ci(r, 'exc_')} |"
+        )
+    return out
+
+
+def _stress_table(df: pl.DataFrame) -> list[str]:
+    blended = sorted(c for c in df.columns if c.startswith("blended_"))
+    head = [f"Unmeasured earns {float(c.split('_')[1]) * 100:+.0f}%" for c in blended]
+    out = [
+        "| Direction | Horizon | Eligible events | Measured share | Measured edge | "
+        + " | ".join(head)
+        + " | Break-even |",
+        "|" + "---|" * (6 + len(blended)),
+    ]
+    for r in df.sort("direction", "horizon").iter_rows(named=True):
+        if r["horizon"] not in (20, 60, 120):
+            continue
+        out.append(
+            f"| {r['direction']} | {r['horizon']} | {r['eligible_events']:,} | "
+            f"{_p(r['measured_share'], 1)} | {_p(r['measured_edge'])} | "
+            + " | ".join(_p(r[c]) for c in blended)
+            + f" | {_p(r['break_even_unmeasured'])} |"
+        )
+    return out
+
+
 def _paths_table(paths: pl.DataFrame, direction: str) -> list[str]:
     out = ["| Day | Signal | Matched controls | SPY |", "|---|---|---|---|"]
     for r in paths.filter(pl.col("direction") == direction).sort("day").iter_rows(named=True):
@@ -144,6 +181,39 @@ def render_markdown(result: dict[str, Any], subgroup_horizon: int = 60) -> str:
     ]
     for direction, title in (("purchase", "Purchases"), ("sale", "Sales")):
         lines += [f"**{title}**", "", *_headline_table(result["tradable"], direction), ""]
+    lines += [
+        "## Research tiers",
+        "",
+        "Tier 1 (research-ready) is the only set used to size portfolios, tune strategies and "
+        "pick frozen configurations; its rules are in `docs/data/research-universe.md`. "
+        "Tier 2 (covered, not ready: sub-$5, small or unknown cap, thin trading, weak ticker "
+        "mapping) is exploratory. Tier 3 (eligible, no price) has no returns and is handled "
+        "by the stress table below.",
+        "",
+    ]
+    for direction, title in (("purchase", "Purchases"), ("sale", "Sales")):
+        lines += [
+            f"### {title}: Tier 1 headline",
+            "",
+            *_headline_table(result["tier1"], direction),
+            "",
+            f"### {title}: by tier",
+            "",
+            *_tier_table(result["by_tier"], direction),
+            "",
+        ]
+    lines += [
+        "### Tier 3 stress: what the unmeasured eligible events could do",
+        "",
+        "Blended excess return versus controls if the eligible events without a price earned "
+        "the assumed excess return instead (measured edge is the mean over eligible events "
+        "that do have a price). The last scenario is the configured delisting return applied "
+        "to every unmeasured event, an extreme. Break-even is the unmeasured excess return at "
+        "which the blended edge is zero.",
+        "",
+        *_stress_table(result["tier3_stress"]),
+        "",
+    ]
     for direction, title in (("purchase", "Purchases"), ("sale", "Sales")):
         lines += [
             f"## {title}: calendar-time view",
