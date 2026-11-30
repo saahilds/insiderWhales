@@ -15,11 +15,16 @@ from insider_whales.config import Settings
 from insider_whales.guards import require_split_open, split_window
 from insider_whales.ingestion.price_runner import prices_dir
 from insider_whales.strategies.base import Strategy, empty_signals
+from insider_whales.strategies.context import with_purchase_record, with_sale_windows
 from insider_whales.strategies.registry import build_strategies
 
 
 def load_signal_view(settings: Settings) -> pl.DataFrame:
-    """All conservative purchases and sales with features, symbol and tier information."""
+    """All conservative purchases and sales with features, symbol and tier information.
+
+    Adds the S6 purchase-record columns (from development outcomes that had matured before each
+    event) and the S7 sale-window columns; both are point-in-time per event.
+    """
     fdir = settings.data_dir / "processed" / "features"
     feats = pl.read_parquet(fdir / "event_features.parquet").filter(
         pl.col("is_conservative_set") & pl.col("trans_code").is_in(["P", "S"])
@@ -30,6 +35,17 @@ def load_signal_view(settings: Settings) -> pl.DataFrame:
     symbols = pl.read_parquet(
         prices_dir(settings) / "event_prices.parquet", columns=["event_id", "symbol_used"]
     ).rename({"symbol_used": "symbol"})
+    study_path = settings.data_dir / "processed" / "event_study" / "event_study_events.parquet"
+    study = (
+        pl.read_parquet(
+            study_path,
+            columns=["event_id", "insider_group_id", "available_at", "direction"]
+            + [f"{n}_60" for n in ("mkt", "exit_date")],
+        )
+        if study_path.exists()
+        else None
+    )
+    feats = with_sale_windows(with_purchase_record(feats, study))
     return feats.join(tiers, on="event_id").join(symbols, on="event_id").sort("event_id")
 
 

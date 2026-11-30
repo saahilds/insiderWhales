@@ -221,7 +221,13 @@ def unmeasured_reasons(tiers: pl.DataFrame) -> pl.DataFrame:
         tiers.filter(pl.col("tier") == 3)
         .group_by("period", "direction", "price_status")
         .len()
-        .sort("period", "direction", "len", descending=[False, False, True])
+        .sort(
+            "period",
+            "direction",
+            "len",
+            "price_status",
+            descending=[False, False, True, False],
+        )
     )
 
 

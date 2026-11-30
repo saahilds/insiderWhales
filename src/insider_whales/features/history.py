@@ -142,10 +142,14 @@ def mature_profitability(
         (pl.col("_past_available") < pl.col("available_at"))
         & (pl.col("_past_exit") < pl.col("_today"))
     )
-    agg = pairs.group_by("event_id").agg(
-        pl.len().alias("n_mature_observations"),
-        pl.col("_signed").mean().alias("hist_mean_signed_return"),
-        (pl.col("_signed") > 0).mean().alias("hist_win_rate"),
+    agg = (
+        pairs.sort("event_id", "_past_available", "_past_exit", "_signed")
+        .group_by("event_id", maintain_order=True)
+        .agg(
+            pl.len().alias("n_mature_observations"),
+            pl.col("_signed").mean().alias("hist_mean_signed_return"),
+            (pl.col("_signed") > 0).mean().alias("hist_win_rate"),
+        )
     )
     return (
         events.select("event_id")

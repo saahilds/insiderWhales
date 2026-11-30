@@ -170,8 +170,8 @@ def test_step_selection():
         "coverage",
         "build-features",
         "research-universe",
-        "signals",
         "event-study",
+        "signals",
         "report",
     ]
     assert [s.name for s in pipeline.select_steps(only=["report", "coverage"])] == [

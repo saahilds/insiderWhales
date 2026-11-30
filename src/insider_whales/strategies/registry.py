@@ -13,10 +13,14 @@ from insider_whales.config import REPO_ROOT, Settings
 from insider_whales.strategies.base import Strategy
 from insider_whales.strategies.buying import (
     ClusterBuying,
+    DipBuying,
+    HighConvictionBuying,
     MeaningfulBuying,
     NaiveBuying,
     OpportunisticBuying,
+    SuccessfulInsiderBuying,
 )
+from insider_whales.strategies.selling import NaiveSelling, UnusualSelling
 
 STRATEGIES_FILE = REPO_ROOT / "configs" / "strategies.yaml"
 KINDS: dict[str, type[Strategy]] = {
@@ -24,6 +28,11 @@ KINDS: dict[str, type[Strategy]] = {
     "S1": MeaningfulBuying,
     "S2": ClusterBuying,
     "S3": OpportunisticBuying,
+    "S4": DipBuying,
+    "S5": HighConvictionBuying,
+    "S6": SuccessfulInsiderBuying,
+    "S7": UnusualSelling,
+    "S7N": NaiveSelling,
 }
 
 

@@ -37,8 +37,8 @@ STEPS: tuple[Step, ...] = (
     Step("coverage", ("coverage",)),
     Step("build-features", ("build-features",)),
     Step("research-universe", ("research-universe",)),
-    Step("signals", ("signals",)),
     Step("event-study", ("event-study",)),
+    Step("signals", ("signals",)),
     Step("report", ("report",)),
 )
 

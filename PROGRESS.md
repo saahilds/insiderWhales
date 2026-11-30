@@ -27,7 +27,7 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 ## Milestone 3: Strategy research
 
 - [x] PR 13: strategy interface, S0–S3 (`signals`)
-- [ ] PR 14: S4–S7
+- [x] PR 14: S4–S7 (`signals`)
 - [ ] PR 15: portfolio simulator (T9 integration, T14, T15, T16)
 - [ ] PR 16: benchmarks, factor regressions, placebo tests
 - [ ] PR 17: sensitivity grid, experiment registry, FDR

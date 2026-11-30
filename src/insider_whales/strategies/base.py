@@ -78,6 +78,7 @@ class Strategy(ABC):
     """A configured set of rules. Subclasses implement `select`."""
 
     kind: ClassVar[str]
+    side: ClassVar[str] = "long"
     required_columns: ClassVar[tuple[str, ...]] = VIEW_COLUMNS
 
     def __init__(self, strategy_id: str, params: dict[str, Any]):
@@ -107,7 +108,7 @@ class Strategy(ABC):
             picked.with_columns(
                 pl.format("{}:{}", pl.lit(self.strategy_id), pl.col("event_id")).alias("signal_id"),
                 pl.lit(self.strategy_id).alias("strategy"),
-                pl.lit("long").alias("side"),
+                pl.lit(self.side).alias("side"),
                 pl.col("available_at").alias("decision_ts"),
                 pl.lit(self.holding_days, dtype=pl.Int64).alias("holding_days"),
                 pl.col("n_events").cast(pl.Int64)
