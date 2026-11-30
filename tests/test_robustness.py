@@ -179,6 +179,8 @@ def test_exposure_matched_and_equal_weight():
 
 
 def test_run_robustness_end_to_end_synthetic(tmp_path, monkeypatch):
+    # Keep the markdown writer out of the real docs/results/ tree.
+    monkeypatch.setattr("insider_whales.evaluation.robustness.REPO_ROOT", tmp_path)
     settings = load_settings(
         overrides={"paths": {"data_dir": str(tmp_path), "reports_dir": str(tmp_path / "rep")}}
     )
