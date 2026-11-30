@@ -125,19 +125,22 @@ def load_registry(settings: Settings) -> pl.DataFrame:
     for r in rows:
         flat.append(
             {
-                **{k: r.get(k) for k in (
-                    "recorded_at",
-                    "experiment_id",
-                    "family",
-                    "strategy",
-                    "split",
-                    "config_hash",
-                    "status",
-                    "notes",
-                    "git_commit",
-                    "seed",
-                    "label",
-                )},
+                **{
+                    k: r.get(k)
+                    for k in (
+                        "recorded_at",
+                        "experiment_id",
+                        "family",
+                        "strategy",
+                        "split",
+                        "config_hash",
+                        "status",
+                        "notes",
+                        "git_commit",
+                        "seed",
+                        "label",
+                    )
+                },
                 "params": json.dumps(r.get("params") or {}, sort_keys=True),
                 "metrics": json.dumps(r.get("metrics") or {}, sort_keys=True),
                 "p_value": r.get("p_value"),
@@ -175,9 +178,7 @@ def write_registry_report(settings: Settings, *, alpha: float = 0.05) -> Path:
         "",
         f"Rows: {frame.height}. Rejected at FDR: "
         + str(
-            int(frame["reject_fdr"].sum())
-            if frame.height and "reject_fdr" in frame.columns
-            else 0
+            int(frame["reject_fdr"].sum()) if frame.height and "reject_fdr" in frame.columns else 0
         )
         + ".",
         "",

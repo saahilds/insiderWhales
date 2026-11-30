@@ -147,7 +147,9 @@ def test_run_sensitivity_registers_failed_and_thin(tmp_path, monkeypatch):
         "S0_naive_buying:\n  codes: [P]\n  min_value: 25000\n  holding_days: 60\n"
     )
     settings = load_settings(
-        overrides={"paths": {"data_dir": str(tmp_path / "data"), "reports_dir": str(tmp_path / "rep")}}
+        overrides={
+            "paths": {"data_dir": str(tmp_path / "data"), "reports_dir": str(tmp_path / "rep")}
+        }
     )
 
     def fake_generate(params: dict) -> pl.DataFrame:
