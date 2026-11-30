@@ -1,0 +1,10 @@
+config_hash: 6eb82ad209c4baf4
+label: exploratory / survivor-only
+params:
+  holding_days: 60
+  lookback_months: 12
+  min_value: 100000
+  plan_status: not_known_scheduled
+  unusual_size_multiple: 3.0
+strategy: S3_opportunistic_buying
+verdict: PROMISING

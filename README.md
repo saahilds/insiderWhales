@@ -102,6 +102,15 @@ uv run insider-whales sensitivity --strategy S2_cluster_buying --alpha 0.05
 
 One-parameter-at-a-time grid from the spec; every configuration (including thin/failed) appends to `data/processed/experiment_registry.jsonl`. Benjamini–Hochberg FDR is applied across the whole registry.
 
+## Validation and freeze (Milestone 3 checkpoint)
+
+```bash
+uv run insider-whales validate --freeze   # candidates: configs/frozen/*.yaml (no lock)
+uv run insider-whales freeze              # after Saahil approves: writes frozen.lock
+```
+
+`validate --freeze` writes freeze **candidates** and `docs/results/validation-checkpoint.md`. **STOP:** Saahil must approve, then run `freeze` to write `frozen.lock` (opens final-test in code). Do not compute any 2023+ returns until he says so.
+
 ## Report, pipeline and run manifest
 
 ```bash

@@ -1,0 +1,13 @@
+config_hash: 8656fb274ef3d6c1
+label: exploratory / survivor-only
+params:
+  allow_new_position: true
+  holding_days: 60
+  min_ownership_increase: 0.05
+  min_value: 250000
+  plan_status: not_known_scheduled
+  roles:
+  - ceo
+  - cfo
+strategy: S5_high_conviction
+verdict: PROMISING

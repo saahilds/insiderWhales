@@ -1,0 +1,11 @@
+config_hash: b5081cc0dfecbb0e
+label: exploratory / survivor-only
+params:
+  fundamental_filter: none
+  holding_days: 120
+  kind: S4
+  min_drawdown_from_252d_high: 0.2
+  min_value: 100000
+  plan_status: not_known_scheduled
+strategy: S4A_no_fundamental_filter
+verdict: PROMISING

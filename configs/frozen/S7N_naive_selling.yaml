@@ -1,0 +1,9 @@
+config_hash: 67d81945a3326664
+label: exploratory / survivor-only
+params:
+  holding_days: 60
+  kind: S7N
+  min_value: 25000
+  plan_status: any
+strategy: S7N_naive_selling
+verdict: PROMISING

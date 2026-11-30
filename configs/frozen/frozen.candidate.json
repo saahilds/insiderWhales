@@ -1,0 +1,55 @@
+{
+  "frozen_at": "2026-11-30T22:52:21.228559+00:00",
+  "git_commit": "27e773bd03a4e87df6ed571edb8ea26a89aca4d7",
+  "label": "exploratory / survivor-only",
+  "lock_hash": "2cb81bd728ea5834a26b5bd034ba18fc58d63ad4deac773f97c2ef14e306f8ed",
+  "notes": "Milestone 3 freeze candidates. STOP: Saahil must approve before `insider-whales freeze` writes frozen.lock. exploratory / survivor-only.",
+  "seed": 20261125,
+  "settings_hash": "72ef57d03bd43ca4400b744487423e1933bc91073663aa5f8fa97f8c73bb99e9",
+  "strategies": {
+    "S0_naive_buying": {
+      "config_hash": "256f8130c60ba9cd",
+      "verdict": "PROMISING"
+    },
+    "S1_meaningful_buying": {
+      "config_hash": "9edc4ce440a5fce2",
+      "verdict": "PROMISING"
+    },
+    "S2_cluster_buying": {
+      "config_hash": "5377391c06196938",
+      "verdict": "PROMISING"
+    },
+    "S3_opportunistic_buying": {
+      "config_hash": "6eb82ad209c4baf4",
+      "verdict": "PROMISING"
+    },
+    "S4A_no_fundamental_filter": {
+      "config_hash": "b5081cc0dfecbb0e",
+      "verdict": "PROMISING"
+    },
+    "S4B_positive_fcf": {
+      "config_hash": "b777ae201eba3471",
+      "verdict": "PROMISING"
+    },
+    "S4C_positive_fcf_and_revenue_growth": {
+      "config_hash": "36d5fa5c45ec61e5",
+      "verdict": "PROMISING"
+    },
+    "S5_high_conviction": {
+      "config_hash": "8656fb274ef3d6c1",
+      "verdict": "PROMISING"
+    },
+    "S6_successful_insiders": {
+      "config_hash": "16e343ded1862f51",
+      "verdict": "PROMISING"
+    },
+    "S7N_naive_selling": {
+      "config_hash": "67d81945a3326664",
+      "verdict": "PROMISING"
+    },
+    "S7_unusual_selling": {
+      "config_hash": "9fd19ac4aef18d72",
+      "verdict": "PROMISING"
+    }
+  }
+}

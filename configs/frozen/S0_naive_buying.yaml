@@ -1,0 +1,9 @@
+config_hash: 256f8130c60ba9cd
+label: exploratory / survivor-only
+params:
+  codes:
+  - P
+  holding_days: 60
+  min_value: 25000
+strategy: S0_naive_buying
+verdict: PROMISING
