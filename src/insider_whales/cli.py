@@ -520,6 +520,66 @@ def backtest(
     )
 
 
+@app.command("fetch-factors")
+def fetch_factors_cmd(config: ConfigOpt = None) -> None:
+    """Download Ken French FF5 + momentum daily factors into data/raw/factors/."""
+    from insider_whales.evaluation.robustness import fetch_factors
+
+    frame = fetch_factors(load_settings(config))
+    typer.echo(f"{frame.height:,} factor days ({frame['date'].min()} to {frame['date'].max()})")
+
+
+@app.command()
+def robustness(
+    strategy: Annotated[str, typer.Option(help="Strategy id")] = "S0_naive_buying",
+    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    allow_validation: Annotated[
+        bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
+    ] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Benchmarks, factor regressions and placebo tests (exploratory / survivor-only)."""
+    from insider_whales.evaluation.robustness import run_robustness
+
+    settings = load_settings(config)
+    # Prefer on-disk portfolio equity and event-study rows when present; otherwise write an
+    # empty labelled stub so the command stays usable before a full local data run.
+    equity_path = (
+        settings.data_dir
+        / "processed"
+        / "portfolio"
+        / split
+        / strategy
+        / "fixed_holding"
+        / "equity_curve.parquet"
+    )
+    events_path = settings.data_dir / "processed" / "event_study" / "event_study_events.parquet"
+    import polars as pl
+
+    equity = pl.read_parquet(equity_path) if equity_path.exists() else None
+    events = None
+    if events_path.exists():
+        events = pl.read_parquet(events_path)
+        if "strategy" in events.columns:
+            events = events.filter(pl.col("strategy") == strategy)
+    try:
+        result = run_robustness(
+            settings,
+            strategy=strategy,
+            split=split,
+            allow_validation=allow_validation,
+            events=events,
+            equity=equity,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(
+        f"{strategy}/{split}: metrics={result['metrics'].height} "
+        f"factors={result['factors'].height} placebos={result['placebos'].height}; "
+        f"wrote {result['doc']}"
+    )
+
+
 @app.command()
 def report(config: ConfigOpt = None) -> None:
     """Build the HTML research report from the reports written by earlier steps."""

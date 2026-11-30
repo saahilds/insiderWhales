@@ -84,6 +84,15 @@ uv run insider-whales backtest --strategy S2_cluster_buying --cost-bps 50 --max-
 
 Cash-only long portfolio over Tier 1 signals: whole shares, position/sector/ADV caps, 25 bps round-trip costs by default (half entry / half exit), rejection log. Exit rules: `fixed_holding` (baseline), `opposing_signal`, `stop_loss`, `profit_target`. Needs the local price tree under `data/processed/prices/`. Results are exploratory / survivor-only; cash earns 0% in the baseline.
 
+## Benchmarks, factors and placebos
+
+```bash
+uv run insider-whales fetch-factors          # Ken French FF5 + momentum daily (cached)
+uv run insider-whales robustness --strategy S0_naive_buying
+```
+
+Compares a strategy's equity curve and event returns to SPY / exposure-matched / equal-weight universe benchmarks, runs FF5+Mom regressions, and reports placebos (permuted returns, random sector controls, plan-status buckets). Exploratory / survivor-only.
+
 ## Report, pipeline and run manifest
 
 ```bash

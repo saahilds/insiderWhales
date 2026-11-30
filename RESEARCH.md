@@ -171,6 +171,13 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **Counts (development, Tier 1).** S4A 3,599 signals from 839 issuers; S4B 1,761 / 490; S4C 1,172 / 362; S5 355 / 214; S6 807 / 114; S7 3,789 / 966; S7N 65,894 / 1,566. S5 and S6 sit close to the go/no-go sample bar (300 signals, 100 issuers); that is reported, not loosened. No returns were read.
 - **Determinism fix.** A group-by over join output could change the last float digit of an insider's mean return between runs; the history and context aggregations now sort their inputs first. Tie order in the unmeasured-reasons table is also fixed.
 
+## Benchmarks, factors and placebos (PR 16)
+
+- **Metrics.** `evaluation/metrics.py`: Sharpe, Sortino, information ratio, max drawdown, Calmar on daily returns / equity curves.
+- **Factors.** `evaluation/factors.py`: Ken French FF5 + momentum daily files (`insider-whales fetch-factors` → `data/raw/factors/`), OLS with Newey–West HAC errors, annualized alpha. Offline tests use a synthetic factor panel; the CSV parser stops before the annual section.
+- **Placebos.** `evaluation/placebos.py`: scrambled entry dates, permutation of outcomes, random same-sector controls, scheduled vs discretionary vs unknown plan-status buckets, exposure-matched benchmark (index return only on invested days), equal-weighted eligible universe.
+- **CLI.** `insider-whales robustness --strategy S0_naive_buying` reads a local portfolio equity curve and event-study rows when present and writes labelled tables under `docs/results/robustness-*.md`. No 2023+ returns.
+
 ## Portfolio simulator (PR 15)
 
 - **Modules.** `backtesting/execution.py` (fills and costs), `backtesting/risk.py` (limit checks), `backtesting/portfolio.py` (cash-only long simulator), `backtesting/runner.py` (CLI wiring over Tier 1 signals + local prices).
