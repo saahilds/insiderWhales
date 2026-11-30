@@ -29,7 +29,7 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 - [x] PR 13: strategy interface, S0–S3 (`signals`)
 - [x] PR 14: S4–S7 (`signals`)
 - [x] PR 15: portfolio simulator (T9 integration, T14, T15, T16) (`backtest`)
-- [ ] PR 16: benchmarks, factor regressions, placebo tests
+- [x] PR 16: benchmarks, factor regressions, placebo tests (`fetch-factors`, `robustness`)
 - [ ] PR 17: sensitivity grid, experiment registry, FDR
 - [ ] PR 18: validation run and freeze (check-in with Saahil before freezing)
 
