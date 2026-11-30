@@ -18,6 +18,7 @@ def test_show_config_prints_hash():
     assert "config_hash:" in result.stdout
 
 
-def test_unimplemented_command_exits_nonzero():
-    result = runner.invoke(app, ["backtest"])
-    assert result.exit_code == 2
+def test_backtest_help_lists_exit_rules():
+    result = runner.invoke(app, ["backtest", "--help"])
+    assert result.exit_code == 0
+    assert "fixed_holding" in result.stdout

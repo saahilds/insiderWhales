@@ -479,9 +479,45 @@ def event_study(config: ConfigOpt = None) -> None:
 
 
 @app.command()
-def backtest(config: ConfigOpt = None) -> None:
-    """Run portfolio backtests."""
-    _not_yet("backtest", "Milestone 3")
+def backtest(
+    strategy: Annotated[
+        str, typer.Option(help="Strategy id (e.g. S0_naive_buying)")
+    ] = "S0_naive_buying",
+    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    exit_rule: Annotated[
+        str,
+        typer.Option(help="fixed_holding | opposing_signal | stop_loss | profit_target"),
+    ] = "fixed_holding",
+    cost_bps: Annotated[
+        float | None, typer.Option(help="Round-trip cost in bps (default: config baseline)")
+    ] = None,
+    max_positions: Annotated[int | None, typer.Option(help="Override max positions")] = None,
+    allow_validation: Annotated[
+        bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
+    ] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Run a cash-only portfolio backtest for one strategy (exploratory / survivor-only)."""
+    from insider_whales.backtesting.runner import run_backtest
+
+    settings = load_settings(config)
+    try:
+        result = run_backtest(
+            settings,
+            strategy=strategy,
+            split=split,
+            exit_rule=exit_rule,  # type: ignore[arg-type]
+            allow_validation=allow_validation,
+            cost_bps=cost_bps,
+            max_positions=max_positions,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    s = result["summary"]
+    typer.echo(
+        f"{strategy}/{split}/{exit_rule}: return {s['total_return']:.2%} "
+        f"({s['n_buys']} buys, {s['n_rejections']} rejected); wrote {result['doc']}"
+    )
 
 
 @app.command()
