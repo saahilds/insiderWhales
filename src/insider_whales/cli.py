@@ -581,6 +581,41 @@ def robustness(
 
 
 @app.command()
+def sensitivity(
+    strategy: Annotated[str, typer.Option(help="Strategy id")] = "S0_naive_buying",
+    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    allow_validation: Annotated[
+        bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
+    ] = False,
+    alpha: Annotated[float, typer.Option(help="BH FDR level")] = 0.05,
+    config: ConfigOpt = None,
+) -> None:
+    """One-parameter-at-a-time sensitivity grid + experiment registry + FDR."""
+    from insider_whales.evaluation.sensitivity import run_sensitivity
+
+    settings = load_settings(config)
+    events_path = settings.data_dir / "processed" / "event_study" / "event_study_events.parquet"
+    import polars as pl
+
+    events = pl.read_parquet(events_path) if events_path.exists() else None
+    try:
+        result = run_sensitivity(
+            settings,
+            strategy_id=strategy,
+            split=split,
+            allow_validation=allow_validation,
+            events=events,
+            alpha=alpha,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(
+        f"{strategy}/{split}: {len(result['runs'])} experiments; "
+        f"wrote {result['doc']} and {result['registry_doc']}"
+    )
+
+
+@app.command()
 def report(config: ConfigOpt = None) -> None:
     """Build the HTML research report from the reports written by earlier steps."""
     from insider_whales.reporting.html_report import build_report

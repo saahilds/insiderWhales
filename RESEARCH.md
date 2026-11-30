@@ -171,6 +171,13 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **Counts (development, Tier 1).** S4A 3,599 signals from 839 issuers; S4B 1,761 / 490; S4C 1,172 / 362; S5 355 / 214; S6 807 / 114; S7 3,789 / 966; S7N 65,894 / 1,566. S5 and S6 sit close to the go/no-go sample bar (300 signals, 100 issuers); that is reported, not loosened. No returns were read.
 - **Determinism fix.** A group-by over join output could change the last float digit of an insider's mean return between runs; the history and context aggregations now sort their inputs first. Tie order in the unmeasured-reasons table is also fixed.
 
+## Sensitivity, registry and FDR (PR 17)
+
+- **Grid.** Spec section 11 one-at-a-time axes (`min_value`, ownership increase, cluster count/window, drawdown, holding period) from each strategy's baseline in `configs/strategies.yaml`. Never the full Cartesian product.
+- **Registry.** Append-only `data/processed/experiment_registry.jsonl`: every run including empty/thin/failed, with config hash, params, metrics, p-value, git commit, seed. Rows are never edited.
+- **FDR.** Benjamini–Hochberg over the whole registry (`evaluation/fdr.py`); missing p-values stay in the table but do not consume a discovery slot. Stability CSV plus markdown under `docs/results/sensitivity-*.md`.
+- **CLI.** `insider-whales sensitivity --strategy S0_naive_buying`.
+
 ## Benchmarks, factors and placebos (PR 16)
 
 - **Metrics.** `evaluation/metrics.py`: Sharpe, Sortino, information ratio, max drawdown, Calmar on daily returns / equity curves.
