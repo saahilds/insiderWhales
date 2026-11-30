@@ -1,0 +1,11 @@
+config_hash: 16e343ded1862f51
+label: exploratory / survivor-only
+params:
+  holding_days: 60
+  min_completed_purchases: 5
+  min_value: 25000
+  plan_status: not_known_scheduled
+  shrinkage: true
+  shrinkage_strength: 10
+strategy: S6_successful_insiders
+verdict: PROMISING

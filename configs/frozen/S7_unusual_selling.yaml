@@ -1,0 +1,16 @@
+config_hash: 9fd19ac4aef18d72
+label: exploratory / survivor-only
+params:
+  holding_days: 60
+  min_combined_value: 500000
+  min_holdings_reduction: 0.1
+  min_independent_insiders: 2
+  unusual_size_multiple: 3.0
+  uses:
+  - avoid_long
+  - exit_long
+  - reduce_exposure
+  - short_exploratory
+  window_calendar_days: 14
+strategy: S7_unusual_selling
+verdict: PROMISING

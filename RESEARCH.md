@@ -171,6 +171,14 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **Counts (development, Tier 1).** S4A 3,599 signals from 839 issuers; S4B 1,761 / 490; S4C 1,172 / 362; S5 355 / 214; S6 807 / 114; S7 3,789 / 966; S7N 65,894 / 1,566. S5 and S6 sit close to the go/no-go sample bar (300 signals, 100 issuers); that is reported, not loosened. No returns were read.
 - **Determinism fix.** A group-by over join output could change the last float digit of an insider's mean return between runs; the history and context aggregations now sort their inputs first. Tie order in the unmeasured-reasons table is also fixed.
 
+## Validation and freeze (PR 18) — STOP for Saahil
+
+- **Validate.** `insider-whales validate` opens the 2021–2022 split deliberately, classifies each freeze-set strategy as PASS / PROMISING / INCONCLUSIVE / FAIL (sample bar 300 signals / 100 issuers first; S5 INCONCLUSIVE when thin), and writes `docs/results/validation-checkpoint.md`.
+- **Freeze candidates.** `validate --freeze` snapshots selected configs into `configs/frozen/*.yaml` and `frozen.candidate.json` without writing `frozen.lock` (final-test stays locked).
+- **Freeze lock.** `insider-whales freeze` writes `frozen.lock` and opens final-test in code. Only after Saahil approves the candidates.
+- **Checkpoint.** Saahil must approve before anyone computes 2023+ returns. This PR does not run Milestone 4. Cloud classifications used development Tier 1 counts as a sample-size screen when the data tree is absent; re-run validate on his machine with `--allow-validation` for true 2021–2022 counts/returns.
+- **Not in freeze set:** `S1B_discretionary_only` (2023+ only, never tuned).
+
 ## Sensitivity, registry and FDR (PR 17)
 
 - **Grid.** Spec section 11 one-at-a-time axes (`min_value`, ownership increase, cluster count/window, drawdown, holding period) from each strategy's baseline in `configs/strategies.yaml`. Never the full Cartesian product.

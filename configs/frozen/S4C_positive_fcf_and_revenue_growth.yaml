@@ -1,0 +1,11 @@
+config_hash: 36d5fa5c45ec61e5
+label: exploratory / survivor-only
+params:
+  fundamental_filter: fcf_growth
+  holding_days: 120
+  kind: S4
+  min_drawdown_from_252d_high: 0.2
+  min_value: 100000
+  plan_status: not_known_scheduled
+strategy: S4C_positive_fcf_and_revenue_growth
+verdict: PROMISING

@@ -581,6 +581,48 @@ def robustness(
 
 
 @app.command()
+def validate(
+    freeze: Annotated[
+        bool, typer.Option(help="Write configs/frozen/ and frozen.lock after classifying")
+    ] = False,
+    strategy: Annotated[
+        list[str] | None, typer.Option("--strategy", help="Strategy id; default freeze set")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """2021-2022 validation classifications; optional freeze candidates. No 2023+ returns."""
+    from insider_whales.evaluation.validation import run_validation
+
+    result = run_validation(load_settings(config), strategies=strategy, freeze=freeze)
+    for c in result["classifications"]:
+        typer.echo(f"{c.strategy}: {c.verdict} ({c.n_signals} signals / {c.n_issuers} issuers)")
+    typer.echo(f"wrote {result['doc']}")
+    if result["frozen"]:
+        typer.secho(
+            "freeze candidates written — Saahil must approve, then run `freeze` for the lock",
+            fg="yellow",
+        )
+
+
+@app.command()
+def freeze(
+    strategy: Annotated[
+        list[str] | None, typer.Option("--strategy", help="Strategy id; default freeze set")
+    ] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Write frozen.lock (opens final-test). Only after Saahil approves the candidates."""
+    from insider_whales.evaluation.freeze import write_frozen_configs
+
+    lock = write_frozen_configs(load_settings(config), strategy_ids=strategy, write_lock=True)
+    typer.echo(f"froze {len(lock['strategies'])} strategies; lock_hash={lock['lock_hash'][:16]}…")
+    typer.secho(
+        "frozen.lock written — do not compute any 2023+ returns until Saahil says so",
+        fg="yellow",
+    )
+
+
+@app.command()
 def sensitivity(
     strategy: Annotated[str, typer.Option(help="Strategy id")] = "S0_naive_buying",
     split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",

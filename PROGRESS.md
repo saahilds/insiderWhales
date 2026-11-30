@@ -31,7 +31,7 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 - [x] PR 15: portfolio simulator (T9 integration, T14, T15, T16) (`backtest`)
 - [x] PR 16: benchmarks, factor regressions, placebo tests (`fetch-factors`, `robustness`)
 - [x] PR 17: sensitivity grid, experiment registry, FDR (`sensitivity`)
-- [ ] PR 18: validation run and freeze (check-in with Saahil before freezing)
+- [x] PR 18: validation run and freeze (`validate`, `freeze`) — **STOP for Saahil before 2023+**
 
 ## Milestone 4: Out-of-sample evaluation
 

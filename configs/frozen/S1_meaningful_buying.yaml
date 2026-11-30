@@ -1,0 +1,15 @@
+config_hash: 9edc4ce440a5fce2
+label: exploratory / survivor-only
+params:
+  allow_new_position: true
+  codes:
+  - P
+  holding_days: 60
+  min_ownership_increase: 0.05
+  min_value: 100000
+  plan_status: not_known_scheduled
+  roles:
+  - officer
+  - director
+strategy: S1_meaningful_buying
+verdict: PROMISING

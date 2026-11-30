@@ -1,0 +1,11 @@
+config_hash: b777ae201eba3471
+label: exploratory / survivor-only
+params:
+  fundamental_filter: fcf
+  holding_days: 120
+  kind: S4
+  min_drawdown_from_252d_high: 0.2
+  min_value: 100000
+  plan_status: not_known_scheduled
+strategy: S4B_positive_fcf
+verdict: PROMISING
