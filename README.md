@@ -93,6 +93,15 @@ uv run insider-whales robustness --strategy S0_naive_buying
 
 Compares a strategy's equity curve and event returns to SPY / exposure-matched / equal-weight universe benchmarks, runs FF5+Mom regressions, and reports placebos (permuted returns, random sector controls, plan-status buckets). Exploratory / survivor-only.
 
+## Sensitivity and experiment registry
+
+```bash
+uv run insider-whales sensitivity --strategy S0_naive_buying
+uv run insider-whales sensitivity --strategy S2_cluster_buying --alpha 0.05
+```
+
+One-parameter-at-a-time grid from the spec; every configuration (including thin/failed) appends to `data/processed/experiment_registry.jsonl`. Benjamini–Hochberg FDR is applied across the whole registry.
+
 ## Report, pipeline and run manifest
 
 ```bash
