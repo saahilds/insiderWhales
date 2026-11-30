@@ -74,6 +74,16 @@ uv run insider-whales signals --strategy S2        # one strategy or kind
 
 Strategies are configured in `configs/strategies.yaml` and implement `insider_whales.strategies.base.Strategy`: they see only point-in-time event features and return timestamped, explainable signals (`data/processed/signals/signals_<split>.parquet`, counts in `docs/results/strategy-signals-<split>.md`). Signals come from Tier 1 events whose price history spans the strategy's own holding period. The validation split needs `--allow-validation`; the final-test split stays locked until `configs/frozen/frozen.lock` exists.
 
+## Portfolio backtest
+
+```bash
+uv run insider-whales backtest --strategy S0_naive_buying
+uv run insider-whales backtest --strategy S1_meaningful_buying --exit-rule stop_loss
+uv run insider-whales backtest --strategy S2_cluster_buying --cost-bps 50 --max-positions 10
+```
+
+Cash-only long portfolio over Tier 1 signals: whole shares, position/sector/ADV caps, 25 bps round-trip costs by default (half entry / half exit), rejection log. Exit rules: `fixed_holding` (baseline), `opposing_signal`, `stop_loss`, `profit_target`. Needs the local price tree under `data/processed/prices/`. Results are exploratory / survivor-only; cash earns 0% in the baseline.
+
 ## Report, pipeline and run manifest
 
 ```bash

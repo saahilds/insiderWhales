@@ -24,16 +24,16 @@ Decisions, data limitations and unresolved issues. Newest entries are added to t
 | T6 | Amendments cannot change previously available information | done (`tests/test_normalization.py`) |
 | T7 | Option exercises and tax dispositions excluded | done (`tests/test_normalization.py`) |
 | T8 | Missing plan information is not "discretionary" | done (`tests/test_normalization.py`) |
-| T9 | Split-adjusted position accounting | done (`tests/test_prices.py`) |
+| T9 | Split-adjusted position accounting | done (`tests/test_prices.py`; portfolio integration in `tests/test_portfolio.py`) |
 | T10 | Delisted stocks not silently removed | done (`tests/test_prices.py`) |
 | T11 | Recycled tickers do not merge companies | done (`tests/test_prices.py`) |
-| T12 | Fundamentals not used before publication | planned (PR 10) |
-| T13 | Insider win rates exclude incomplete horizons | planned (PR 10) |
-| T14 | Transaction costs reduce returns correctly | planned (PR 15) |
-| T15 | Position sizing cannot exceed cash | planned (PR 15) |
-| T16 | Exposure respects limits | planned (PR 15) |
-| T17 | Same inputs and config give identical outputs | started (`tests/test_timing.py`); end-to-end in PR 12 |
-| T18 | Event-study returns match hand calculation | planned (PR 11) |
+| T12 | Fundamentals not used before publication | done (`tests/test_features.py`) |
+| T13 | Insider win rates exclude incomplete horizons | done (`tests/test_features.py`) |
+| T14 | Transaction costs reduce returns correctly | done (`tests/test_portfolio.py`) |
+| T15 | Position sizing cannot exceed cash | done (`tests/test_portfolio.py`) |
+| T16 | Exposure respects limits | done (`tests/test_portfolio.py`) |
+| T17 | Same inputs and config give identical outputs | done (`tests/test_timing.py`, `tests/test_reporting.py`) |
+| T18 | Event-study returns match hand calculation | done (`tests/test_event_study.py`) |
 
 ## Known data limitations
 
@@ -170,6 +170,15 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **Point-in-time context.** `strategies/context.py` adds the S6 purchase-record columns and the S7 sale-window columns to the event view; both are tested to be unchanged by later data. `signals` now runs after `event-study` in the pipeline because S6 needs its outcomes.
 - **Counts (development, Tier 1).** S4A 3,599 signals from 839 issuers; S4B 1,761 / 490; S4C 1,172 / 362; S5 355 / 214; S6 807 / 114; S7 3,789 / 966; S7N 65,894 / 1,566. S5 and S6 sit close to the go/no-go sample bar (300 signals, 100 issuers); that is reported, not loosened. No returns were read.
 - **Determinism fix.** A group-by over join output could change the last float digit of an insider's mean return between runs; the history and context aggregations now sort their inputs first. Tie order in the unmeasured-reasons table is also fixed.
+
+## Portfolio simulator (PR 15)
+
+- **Modules.** `backtesting/execution.py` (fills and costs), `backtesting/risk.py` (limit checks), `backtesting/portfolio.py` (cash-only long simulator), `backtesting/runner.py` (CLI wiring over Tier 1 signals + local prices).
+- **Costs.** Round-trip bps split evenly entry/exit (baseline 25). Optional ADV-linear slippage on top. Cash earns 0% in the baseline (documented assumption).
+- **Sizing and limits.** Target weight per position, whole shares only by default, available cash only (never negative). Simultaneous signals ranked by score, issuer CIK, signal_id; one position per issuer (no pyramiding; same-day duplicates collapse to the top score). Caps: max positions, 5% position, 25% sector, 1% ADV participation. Every rejection is logged with a reason code.
+- **Exits (independent runs).** `fixed_holding` (baseline), `opposing_signal` (S7 sells exit longs; falls back to fixed holding), `stop_loss`, `profit_target`. Daily OHLC stops/targets exit at that day's close (conservative with daily data). Splits adjust share counts mid-hold (T9); missing prices past the exit use the configured delisting return (−30%).
+- **CLI.** `insider-whales backtest --strategy S0_naive_buying --split development --exit-rule fixed_holding`. Writes trades/rejections/equity under `data/processed/portfolio/` and a labelled markdown note under `docs/results/`. Needs the local price tree (Saahil's machine); CI covers the simulator with synthetic fixtures only.
+- **Tests.** T14 (25 bps path), T15 (cash and whole shares), T16 (all four limits at the boundary), T9 integration (10:1 split mid-hold).
 
 ## Open issues
 
