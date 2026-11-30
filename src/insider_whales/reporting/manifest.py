@@ -76,13 +76,16 @@ def output_files(settings: Settings) -> list[Path]:
         REPO_ROOT / "docs" / "data" / "features.md",
         REPO_ROOT / "docs" / "data" / "price-coverage.md",
         REPO_ROOT / "docs" / "data" / "research-universe.md",
+        REPO_ROOT / "docs" / "results" / "strategy-signals-development.md",
     ]
     for pattern_dir, patterns in (
         (processed / "features", ["*.parquet"]),
         (processed / "event_study", ["*.parquet"]),
+        (processed / "signals", ["*.parquet"]),
         (reports / "event_study", ["*.csv"]),
         (reports / "price_coverage", ["*.json", "*.md"]),
         (reports / "research_universe", ["*.csv"]),
+        (reports / "signals", ["*.csv"]),
     ):
         for pattern in patterns:
             files += list(pattern_dir.glob(pattern))

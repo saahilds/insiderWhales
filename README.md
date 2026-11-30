@@ -65,6 +65,15 @@ uv run insider-whales event-study          # baseline purchase/sale study on 201
 
 Writes event tables to `data/processed/event_study/`, CSVs to `reports/event_study/` and the write-up `docs/results/event-study-baseline.md`. Results are exploratory and survivor-only; the study never reads prices after 2020-12-31.
 
+## Strategies
+
+```bash
+uv run insider-whales signals                      # S0-S3 signals on the development split
+uv run insider-whales signals --strategy S2        # one strategy or kind
+```
+
+Strategies are configured in `configs/strategies.yaml` and implement `insider_whales.strategies.base.Strategy`: they see only point-in-time event features and return timestamped, explainable signals (`data/processed/signals/signals_<split>.parquet`, counts in `docs/results/strategy-signals-<split>.md`). Signals come from Tier 1 events whose price history spans the strategy's own holding period. The validation split needs `--allow-validation`; the final-test split stays locked until `configs/frozen/frozen.lock` exists.
+
 ## Report, pipeline and run manifest
 
 ```bash
@@ -75,7 +84,7 @@ uv run insider-whales pipeline --start build-features
 uv run insider-whales verify-determinism    # run the offline analysis steps twice and compare every output
 ```
 
-Pipeline steps, in order: `ingest-sec`, `build-universe`, `fetch-prices --all`, `fetch-benchmarks`, `build-fundamentals`, `build-sectors`, `coverage`, `build-features`, `research-universe`, `event-study`, `report`. Network steps are resumable and skip cached work; a failed step stops the run and the manifest still records it. `reports/run_manifest.json` holds the git commit, package, Python and Polars versions, seed, config and config hash, SEC data versions, per-step status and timings, and content digests of every analysis output. It is the only file with wall-clock time. The report contains no timestamps, so identical inputs give an identical file.
+Pipeline steps, in order: `ingest-sec`, `build-universe`, `fetch-prices --all`, `fetch-benchmarks`, `build-fundamentals`, `build-sectors`, `coverage`, `build-features`, `research-universe`, `signals`, `event-study`, `report`. Network steps are resumable and skip cached work; a failed step stops the run and the manifest still records it. `reports/run_manifest.json` holds the git commit, package, Python and Polars versions, seed, config and config hash, SEC data versions, per-step status and timings, and content digests of every analysis output. It is the only file with wall-clock time. The report contains no timestamps, so identical inputs give an identical file.
 
 ## Layout
 

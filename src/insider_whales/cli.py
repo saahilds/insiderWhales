@@ -439,6 +439,33 @@ def research_universe(config: ConfigOpt = None) -> None:
     typer.echo(f"{result['tiers'].height:,} events ({summary}); wrote {result['doc']}")
 
 
+@app.command()
+def signals(
+    strategy: Annotated[
+        list[str] | None,
+        typer.Option("--strategy", help="Strategy id or kind (S0..S7); repeatable"),
+    ] = None,
+    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    allow_validation: Annotated[
+        bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
+    ] = False,
+    tiers: Annotated[str, typer.Option(help="Comma-separated tiers; default research-ready")] = "1",
+    config: ConfigOpt = None,
+) -> None:
+    """Generate strategy signals from Tier 1 events for one research split."""
+    from insider_whales.strategies.report import run_signals
+
+    settings = load_settings(config)
+    result = run_signals(
+        settings,
+        split,
+        strategy,
+        tuple(int(t) for t in tiers.split(",")),
+        allow_validation,
+    )
+    typer.echo(f"{result['signals'].height:,} signals in {split}; wrote {result['doc']}")
+
+
 @app.command("event-study")
 def event_study(config: ConfigOpt = None) -> None:
     """Baseline event study on the development period (2015-2020)."""

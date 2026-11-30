@@ -15,6 +15,14 @@ S1_meaningful_buying:
   plan_status: not_known_scheduled   # discretionary-only is a separate 2023+ variant
   holding_days: 60
 
+S1B_discretionary_only:
+  kind: S1
+  min_value: 100_000
+  min_ownership_increase: 0.05
+  allow_new_position: true
+  plan_status: discretionary_only    # reported only from April 2023: empty before the freeze, never tuned
+  holding_days: 60
+
 S2_cluster_buying:
   min_independent_insiders: 2
   window_calendar_days: 14
@@ -25,6 +33,14 @@ S2_cluster_buying:
 S3_opportunistic_buying:
   min_value: 100_000
   lookback_months: 12
+  unusual_size_multiple: 3.0         # or at least 3x the insider's median earlier purchase
+  plan_status: not_known_scheduled
+  holding_days: 60
+
+S3B_calendar_classifier:
+  kind: S3
+  rule: classifier                   # formal routine/opportunistic calendar-pattern classifier
+  min_value: 100_000
   plan_status: not_known_scheduled
   holding_days: 60
 

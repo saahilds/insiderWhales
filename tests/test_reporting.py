@@ -170,6 +170,7 @@ def test_step_selection():
         "coverage",
         "build-features",
         "research-universe",
+        "signals",
         "event-study",
         "report",
     ]
