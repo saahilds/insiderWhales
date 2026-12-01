@@ -272,12 +272,17 @@ def test_engine_keeps_only_tier_1_events_with_enough_history_inside_the_split():
     assert ids(both) == ["e0000", "e0001", "e0005"]
 
 
-def test_engine_refuses_locked_splits():
+def test_engine_refuses_locked_splits(tmp_path, monkeypatch):
+    # Isolate from a repo `frozen.lock` (Milestone 3 freeze opens final-test for real runs).
+    lock = tmp_path / "configs" / "frozen" / "frozen.lock"
+    monkeypatch.setattr("insider_whales.guards.FROZEN_LOCK", lock)
+
     v = view(ev(0, entry_session=date(2023, 3, 1)))
     with pytest.raises(LockedSplitError, match="validation"):
         generate_for_split(s("S0"), v, SETTINGS, "validation")
     with pytest.raises(LockedSplitError, match="final-test"):
         generate_for_split(s("S0"), v, SETTINGS, "final_test", allow_validation=True)
+
     ok = generate_for_split(
         s("S0"),
         view(ev(0, entry_session=date(2021, 3, 1))),
@@ -289,6 +294,13 @@ def test_engine_refuses_locked_splits():
     require_split_open("development")
     with pytest.raises(ValueError, match="unknown split"):
         require_split_open("nope")
+
+    # With a lock present, final-test opens; validation still needs an explicit allow.
+    lock.parent.mkdir(parents=True)
+    lock.write_text("{}")
+    require_split_open("final_test")
+    with pytest.raises(LockedSplitError, match="validation"):
+        require_split_open("validation")
 
 
 def test_holding_period_must_be_a_horizon_with_a_history_flag():
