@@ -55,8 +55,6 @@ Per-strategy notes: `portfolio-*-final_test-fixed_holding.md`. S7* portfolio run
 
 On validation, most purchase strategies lost money under the same simulator; S2 / S7N / S3 were the only positive total returns. Final-test purchase strategies are mostly positive here — survivor-only Yahoo prices and a different regime. Do not average the two windows into a single edge estimate without a pre-registered plan.
 
-## Not done (Milestone 5)
+## Milestone 5 follow-up
 
-- S8 combined signal
-- Formal PASS/PROMISING/INCONCLUSIVE/FAIL vs go/no-go on OOS with factor/placebo/FDR package
-- Final viability write-up
+S8 + go/no-go classification + viability write-up: see `viability-recommendation.md`.

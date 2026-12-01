@@ -661,6 +661,31 @@ def sensitivity(
     )
 
 
+@app.command("fit-s8")
+def fit_s8_cmd(config: ConfigOpt = None) -> None:
+    """Fit S8 ranking weights on development data only; write configs/s8_weights.yaml."""
+    from insider_whales.evaluation.s8_fit import fit_s8
+
+    payload = fit_s8(load_settings(config))
+    typer.echo(
+        f"S8 fit: n={payload['n_fit']:,} R²={payload['r2']:.4f} "
+        f"mean_excess(score≥0)={payload['mean_excess_score_ge_0']:.4%}; "
+        f"wrote configs/s8_weights.yaml"
+    )
+
+
+@app.command()
+def viability(config: ConfigOpt = None) -> None:
+    """PASS/PROMISING/INCONCLUSIVE/FAIL go/no-go + final viability write-up (Milestone 5)."""
+    from insider_whales.evaluation.s8_fit import load_s8_weights
+    from insider_whales.evaluation.viability import run_viability
+
+    result = run_viability(load_settings(config), s8_fit=load_s8_weights() or None)
+    for c in result["classifications"]:
+        typer.echo(f"{c.strategy}: {c.verdict} ({c.n_signals} / {c.n_issuers})")
+    typer.echo(f"wrote {result['doc']}")
+
+
 @app.command()
 def report(config: ConfigOpt = None) -> None:
     """Build the HTML research report from the reports written by earlier steps."""
