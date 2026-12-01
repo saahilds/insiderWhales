@@ -23,7 +23,9 @@ from insider_whales.features.fundamentals import shares_asof
 from insider_whales.ingestion.price_runner import latest_status, prices_dir, status_manifest
 from insider_whales.normalization.pipeline import processed_dir, scan_processed
 
-DATA_END = date(2022, 12, 31)
+# Inclusive filing cutoff for event-level coverage. Matches the research data cutoff (2026Q3 /
+# final-test end). Pre-freeze runs used 2022-12-31.
+DATA_END = date(2026, 9, 30)
 CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
 CONSISTENCY_BAND = (0.8, 1.25)  # Form 4 price vs that day's raw low/high, as a ratio
 MIN_CHECKS = 3  # fewer comparable events than this and a series cannot be judged
