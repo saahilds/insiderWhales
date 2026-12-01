@@ -1,0 +1,55 @@
+{
+  "frozen_at": "2026-12-01T06:00:09.996574+00:00",
+  "git_commit": "63db52bfcd442691580aefdb68432d9c62e49c15",
+  "label": "exploratory / survivor-only",
+  "lock_hash": "c44f77a99694cfc45c1b441163e458bbf0bf9200717533fd32ea8dab7f6e1115",
+  "notes": "Milestone 3 freeze after MacBook validation. Saahil approved proceeding with all leads (2026-12-01 America/New_York). Includes INCONCLUSIVE S5/S6. exploratory / survivor-only. Do not compute 2023+ returns until Milestone 4 is explicitly started.",
+  "seed": 20261125,
+  "settings_hash": "72ef57d03bd43ca4400b744487423e1933bc91073663aa5f8fa97f8c73bb99e9",
+  "strategies": {
+    "S0_naive_buying": {
+      "config_hash": "256f8130c60ba9cd",
+      "verdict": "PROMISING"
+    },
+    "S1_meaningful_buying": {
+      "config_hash": "9edc4ce440a5fce2",
+      "verdict": "PROMISING"
+    },
+    "S2_cluster_buying": {
+      "config_hash": "5377391c06196938",
+      "verdict": "PROMISING"
+    },
+    "S3_opportunistic_buying": {
+      "config_hash": "6eb82ad209c4baf4",
+      "verdict": "PROMISING"
+    },
+    "S4A_no_fundamental_filter": {
+      "config_hash": "b5081cc0dfecbb0e",
+      "verdict": "PROMISING"
+    },
+    "S4B_positive_fcf": {
+      "config_hash": "b777ae201eba3471",
+      "verdict": "PROMISING"
+    },
+    "S4C_positive_fcf_and_revenue_growth": {
+      "config_hash": "36d5fa5c45ec61e5",
+      "verdict": "PROMISING"
+    },
+    "S5_high_conviction": {
+      "config_hash": "8656fb274ef3d6c1",
+      "verdict": "INCONCLUSIVE"
+    },
+    "S6_successful_insiders": {
+      "config_hash": "16e343ded1862f51",
+      "verdict": "INCONCLUSIVE"
+    },
+    "S7N_naive_selling": {
+      "config_hash": "67d81945a3326664",
+      "verdict": "PROMISING"
+    },
+    "S7_unusual_selling": {
+      "config_hash": "9fd19ac4aef18d72",
+      "verdict": "PROMISING"
+    }
+  }
+}

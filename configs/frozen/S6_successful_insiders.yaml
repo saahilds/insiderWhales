@@ -8,4 +8,4 @@ params:
   shrinkage: true
   shrinkage_strength: 10
 strategy: S6_successful_insiders
-verdict: PROMISING
+verdict: INCONCLUSIVE
