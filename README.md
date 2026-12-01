@@ -111,6 +111,17 @@ uv run insider-whales freeze              # after Saahil approves: writes frozen
 
 `validate --freeze` writes freeze **candidates** and `docs/results/validation-checkpoint.md`. **STOP:** Saahil must approve, then run `freeze` to write `frozen.lock` (opens final-test in code). Do not compute any 2023+ returns until he says so.
 
+## Recommendation (Milestone 5)
+
+```bash
+uv run insider-whales fit-s8     # development-only S8 weights → configs/s8_weights.yaml
+uv run insider-whales signals --strategy S8_combined_signal --split final_test
+uv run insider-whales backtest --strategy S8_combined_signal --split final_test
+uv run insider-whales viability  # PASS/PROMISING/INCONCLUSIVE/FAIL + docs/results/viability-recommendation.md
+```
+
+S8 never re-fits on validation or final-test. Results stay labelled exploratory / survivor-only.
+
 ## Report, pipeline and run manifest
 
 ```bash

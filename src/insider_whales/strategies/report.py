@@ -40,7 +40,11 @@ def render_markdown(
         "",
     ]
     for s in build_strategies(settings):
-        params = ", ".join(f"{k}={v}" for k, v in sorted(s.params.items()))
+        # S8 carries fitted means/weights; keep the summary readable.
+        skip = {"means", "scales", "weights"} if s.kind == "S8" else set()
+        params = ", ".join(f"{k}={v}" for k, v in sorted(s.params.items()) if k not in skip)
+        if s.kind == "S8":
+            params += ", weights=configs/s8_weights.yaml"
         lines.append(f"- `{s.strategy_id}` ({s.kind}): {params}")
     lines += [
         "",

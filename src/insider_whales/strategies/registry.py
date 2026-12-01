@@ -20,6 +20,7 @@ from insider_whales.strategies.buying import (
     OpportunisticBuying,
     SuccessfulInsiderBuying,
 )
+from insider_whales.strategies.combined import CombinedBuying
 from insider_whales.strategies.selling import NaiveSelling, UnusualSelling
 
 STRATEGIES_FILE = REPO_ROOT / "configs" / "strategies.yaml"
@@ -33,6 +34,7 @@ KINDS: dict[str, type[Strategy]] = {
     "S6": SuccessfulInsiderBuying,
     "S7": UnusualSelling,
     "S7N": NaiveSelling,
+    "S8": CombinedBuying,
 }
 
 
@@ -54,6 +56,12 @@ def build_strategy(
         raise KeyError(f"no strategy class for {strategy_id!r} (kind {kind!r})")
     clean = {k: v for k, v in params.items() if k != "kind"}
     cls = KINDS[kind]
+    if cls is CombinedBuying and not clean.get("weights"):
+        from insider_whales.evaluation.s8_fit import load_s8_weights, weights_as_params
+
+        fitted = load_s8_weights()
+        if fitted:
+            clean = {**weights_as_params(fitted), **clean}
     if cls is OpportunisticBuying and settings is not None:
         start = datetime.combine(settings.splits.warmup[0], time(), tzinfo=UTC)
         return OpportunisticBuying(strategy_id, clean, history_start=start)

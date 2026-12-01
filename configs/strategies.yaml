@@ -100,3 +100,15 @@ S7N_naive_selling:
   min_value: 25_000
   plan_status: any
   holding_days: 60
+
+# S8 weights live in configs/s8_weights.yaml (fit on development only via `insider-whales fit-s8`).
+S8_combined_signal:
+  kind: S8
+  min_value: 100_000
+  min_ownership_increase: 0.05
+  allow_new_position: true
+  require_officer_or_director: true
+  require_ownership: true
+  plan_status: not_known_scheduled
+  min_score: 0.0
+  holding_days: 60

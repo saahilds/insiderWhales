@@ -1,0 +1,60 @@
+fitted_at: '2026-12-01T06:39:58.390871+00:00'
+fitted_on: development
+label: exploratory / survivor-only
+n_fit: 3778
+n_issuers: 1003
+ridge: 1.0
+target: mkt_60
+features:
+- log_value
+- ownership
+- cluster_size
+- unusualness
+- executive
+- drawdown
+- prior_perf
+- fcf_health
+- conflict_sales
+means:
+  log_value: 12.78487187553261
+  ownership: 0.5637779243064446
+  cluster_size: 1.702488088935945
+  unusualness: 0.5687781114622497
+  executive: 0.17707781895182637
+  drawdown: 0.27848152748104826
+  prior_perf: 0.016469152445960016
+  fcf_health: 0.4968237162519852
+  conflict_sales: 1.8057416042493648
+scales:
+  log_value: 1.2206318340817697
+  ownership: 0.5761456242737533
+  cluster_size: 1.3356294142574698
+  unusualness: 0.752451729268725
+  executive: 0.3817345478039557
+  drawdown: 0.1891516322733518
+  prior_perf: 0.09016414464713765
+  fcf_health: 0.49998991111976654
+  conflict_sales: 4.681248330012287
+weights:
+  log_value: -0.006505956586514622
+  ownership: 0.000601983843504762
+  cluster_size: -0.0027757649672123462
+  unusualness: 0.0017981449899764318
+  executive: -0.0053891771142501885
+  drawdown: 0.04565728033909028
+  prior_perf: 0.0059574712435297335
+  fcf_health: -0.005157175917729045
+  conflict_sales: 0.013757065592489745
+intercept: 0.013936969775758399
+r2: 0.0509078098725152
+mean_excess_all_gated: 0.013936969775758389
+mean_excess_score_ge_0: 0.03482300342397439
+n_score_ge_0: 2148
+gate:
+  min_value: 100000
+  min_ownership_increase: 0.05
+  allow_new_position: true
+  require_officer_or_director: true
+  plan_status: not_known_scheduled
+  min_score: 0.0
+  holding_days: 60
