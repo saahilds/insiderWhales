@@ -137,7 +137,7 @@ def normalize(
 @app.command("ingest-sec")
 def ingest_sec(
     start: Annotated[str, typer.Option(help="First quarter")] = "2012q1",
-    end: Annotated[str, typer.Option(help="Last quarter")] = "2022q4",
+    end: Annotated[str, typer.Option(help="Last quarter")] = "2026q3",
     header_fallback_limit: Annotated[int, typer.Option(help="Max per-filing header fetches")] = 200,
     stop_after: Annotated[
         int | None, typer.Option(help="Stop after N newly built quarters (resume demo)")
@@ -367,7 +367,7 @@ def fetch_prices(
         bool, typer.Option(help="Ask again for symbols with no history")
     ] = False,
     start: Annotated[str, typer.Option(help="YYYY-MM-DD")] = "2011-01-01",
-    end: Annotated[str, typer.Option(help="YYYY-MM-DD")] = "2022-12-31",
+    end: Annotated[str, typer.Option(help="YYYY-MM-DD")] = "2026-09-30",
     config: ConfigOpt = None,
 ) -> None:
     """Download daily prices (yfinance) for the universe. Resumable: rerun to continue.
@@ -445,7 +445,9 @@ def signals(
         list[str] | None,
         typer.Option("--strategy", help="Strategy id or kind (S0..S7); repeatable"),
     ] = None,
-    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    split: Annotated[
+        str, typer.Option(help="warmup | development | validation | final_test")
+    ] = "development",
     allow_validation: Annotated[
         bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
     ] = False,
@@ -483,7 +485,9 @@ def backtest(
     strategy: Annotated[
         str, typer.Option(help="Strategy id (e.g. S0_naive_buying)")
     ] = "S0_naive_buying",
-    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    split: Annotated[
+        str, typer.Option(help="warmup | development | validation | final_test")
+    ] = "development",
     exit_rule: Annotated[
         str,
         typer.Option(help="fixed_holding | opposing_signal | stop_loss | profit_target"),

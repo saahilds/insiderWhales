@@ -24,7 +24,7 @@ SEC requests are identified with `SEC_USER_AGENT` and limited to at most 5 reque
 ## Running the SEC ingest
 
 ```bash
-uv run insider-whales ingest-sec --start 2012q1 --end 2022q4
+uv run insider-whales ingest-sec --start 2012q1 --end 2026q3
 ```
 
 This downloads, stages, timestamps, normalizes and audits every quarter in the range. It is safe to interrupt (Ctrl-C or kill) and rerun with the same arguments: unchanged downloads are skipped by hash, finished quarters by input fingerprint, and acceptance times are only fetched for filings that do not have one yet. Needs roughly 3 GB of disk and 4 GB of memory.
@@ -34,7 +34,7 @@ This downloads, stages, timestamps, normalizes and audits every quarter in the r
 ```bash
 uv run insider-whales build-universe          # security master, universe, candidate symbols
 uv run insider-whales fetch-prices --sample 300   # representative subset (deterministic)
-uv run insider-whales fetch-prices --all      # every candidate symbol, 2011-01-01 to 2022-12-31
+uv run insider-whales fetch-prices --all      # every candidate symbol, 2011-01-01 to 2026-09-30
 uv run insider-whales coverage                # event-level price status and coverage report
 ```
 

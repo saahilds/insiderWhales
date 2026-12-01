@@ -59,12 +59,15 @@ def build_event_features(settings: Settings) -> pl.DataFrame:
     out_dir = features_dir(settings)
     cal = get_calendar(settings.calendar.exchange)
     horizons = settings.event_study.horizons
+    # Development outcomes stay censored at the development end so history features never
+    # peek into validation/final-test. Event rows themselves extend through the research cutoff.
     cutoff = settings.splits.development[1]
+    data_end = settings.splits.final_test[1]
 
     events = (
         scan_processed(settings, "insider_events")
         .select(EVENT_COLUMNS)
-        .filter(pl.col("filing_date") <= pl.date(2022, 12, 31))
+        .filter(pl.col("filing_date") <= data_end)
         .collect()
     )
     prices_status = pl.read_parquet(

@@ -26,65 +26,85 @@ Not eligibility rules: whether the issuer is listed today or filed recent Form 4
 
 | Period | Direction | Tier | Events | Issuers |
 |---|---|---|---|---|
-| development | purchase | Tier 0: ineligible, unmeasured | 25,064 | 1,849 |
-| development | purchase | Tier 1: research-ready | 13,504 | 1,333 |
-| development | purchase | Tier 2: covered, not ready | 41,146 | 1,975 |
-| development | purchase | Tier 3: eligible, unmeasured | 9,472 | 1,003 |
-| development | sale | Tier 0: ineligible, unmeasured | 13,161 | 1,105 |
-| development | sale | Tier 1: research-ready | 69,869 | 1,575 |
-| development | sale | Tier 2: covered, not ready | 32,305 | 1,452 |
-| development | sale | Tier 3: eligible, unmeasured | 35,127 | 1,238 |
-| validation | purchase | Tier 0: ineligible, unmeasured | 4,965 | 636 |
-| validation | purchase | Tier 1: research-ready | 5,274 | 1,060 |
-| validation | purchase | Tier 2: covered, not ready | 17,417 | 1,546 |
-| validation | purchase | Tier 3: eligible, unmeasured | 1,765 | 343 |
-| validation | sale | Tier 0: ineligible, unmeasured | 2,703 | 395 |
-| validation | sale | Tier 1: research-ready | 27,726 | 1,609 |
-| validation | sale | Tier 2: covered, not ready | 15,084 | 1,115 |
-| validation | sale | Tier 3: eligible, unmeasured | 6,893 | 536 |
+| development | purchase | Tier 0: ineligible, unmeasured | 25,002 | 1,841 |
+| development | purchase | Tier 1: research-ready | 14,258 | 1,400 |
+| development | purchase | Tier 2: covered, not ready | 40,494 | 1,949 |
+| development | purchase | Tier 3: eligible, unmeasured | 9,432 | 1,000 |
+| development | sale | Tier 0: ineligible, unmeasured | 13,227 | 1,101 |
+| development | sale | Tier 1: research-ready | 71,885 | 1,641 |
+| development | sale | Tier 2: covered, not ready | 30,435 | 1,414 |
+| development | sale | Tier 3: eligible, unmeasured | 34,915 | 1,235 |
+| final_test | purchase | Tier 0: ineligible, unmeasured | 3,569 | 494 |
+| final_test | purchase | Tier 1: research-ready | 10,524 | 1,491 |
+| final_test | purchase | Tier 2: covered, not ready | 26,146 | 2,108 |
+| final_test | purchase | Tier 3: eligible, unmeasured | 1,249 | 229 |
+| final_test | sale | Tier 0: ineligible, unmeasured | 2,857 | 319 |
+| final_test | sale | Tier 1: research-ready | 55,823 | 2,062 |
+| final_test | sale | Tier 2: covered, not ready | 31,532 | 1,617 |
+| final_test | sale | Tier 3: eligible, unmeasured | 4,612 | 335 |
+| validation | purchase | Tier 0: ineligible, unmeasured | 4,781 | 618 |
+| validation | purchase | Tier 1: research-ready | 5,553 | 1,114 |
+| validation | purchase | Tier 2: covered, not ready | 17,350 | 1,527 |
+| validation | purchase | Tier 3: eligible, unmeasured | 1,737 | 334 |
+| validation | sale | Tier 0: ineligible, unmeasured | 2,704 | 389 |
+| validation | sale | Tier 1: research-ready | 28,610 | 1,676 |
+| validation | sale | Tier 2: covered, not ready | 14,277 | 1,065 |
+| validation | sale | Tier 3: eligible, unmeasured | 6,815 | 526 |
 
 ## Waterfall (events / issuers after each rule)
 
-| Step | development purchase | development sale | validation purchase | validation sale |
-|---|---|---|---|---|
-| 0 conservative events | 89,186 / 5,351 | 150,462 / 4,692 | 29,421 / 3,268 | 52,406 / 3,425 |
-| 1 Form 4 price at least the floor | 62,024 / 4,288 | 140,746 / 4,059 | 19,092 / 2,590 | 48,765 / 3,071 |
-| 2 + market cap known and at least the floor (point-in-time eligible) | 28,661 / 2,554 | 112,691 / 2,996 | 8,814 / 1,598 | 37,819 / 2,345 |
-| 3 + usable price series | 19,189 / 1,554 | 77,564 / 1,768 | 7,049 / 1,256 | 30,926 / 1,809 |
-| 4 + 20-day dollar volume at least the floor | 14,718 / 1,432 | 73,597 / 1,674 | 5,730 / 1,144 | 29,684 / 1,724 |
-| 5 + ticker mapping confidence at least the minimum (Tier 1) | 13,504 / 1,333 | 69,869 / 1,575 | 5,274 / 1,060 | 27,726 / 1,609 |
+| Step | development purchase | development sale | validation purchase | validation sale | final_test purchase | final_test sale |
+|---|---|---|---|---|---|---|
+| 0 conservative events | 89,186 / 5,351 | 150,462 / 4,692 | 29,421 / 3,268 | 52,406 / 3,425 | 41,488 / 3,919 | 94,824 / 3,894 |
+| 1 Form 4 price at least the floor | 62,024 / 4,288 | 140,746 / 4,059 | 19,092 / 2,590 | 48,765 / 3,071 | 26,170 / 2,931 | 86,396 / 3,345 |
+| 2 + market cap known and at least the floor (point-in-time eligible) | 28,661 / 2,554 | 112,691 / 2,996 | 8,814 / 1,598 | 37,819 / 2,345 | 13,774 / 1,855 | 64,342 / 2,521 |
+| 3 + usable price series | 19,229 / 1,557 | 77,776 / 1,771 | 7,077 / 1,265 | 31,004 / 1,819 | 12,525 / 1,626 | 59,730 / 2,188 |
+| 4 + 20-day dollar volume at least the floor | 14,759 / 1,436 | 73,840 / 1,678 | 5,747 / 1,151 | 29,746 / 1,731 | 10,759 / 1,533 | 57,589 / 2,120 |
+| 5 + ticker mapping confidence at least the minimum (Tier 1) | 14,258 / 1,400 | 71,885 / 1,641 | 5,553 / 1,114 | 28,610 / 1,676 | 10,524 / 1,491 | 55,823 / 2,062 |
 
 ## How much of the eligible universe is measurable
 
 | Period | Direction | Eligible events | With a usable price | Tier 1 |
 |---|---|---|---|---|
-| development | purchase | 28,661 | 67.0% | 47.1% |
-| development | sale | 112,691 | 68.8% | 62.0% |
-| validation | purchase | 8,814 | 80.0% | 59.8% |
-| validation | sale | 37,819 | 81.8% | 73.3% |
+| development | purchase | 28,661 | 67.1% | 49.7% |
+| development | sale | 112,691 | 69.0% | 63.8% |
+| final_test | purchase | 13,774 | 90.9% | 76.4% |
+| final_test | sale | 64,342 | 92.8% | 86.8% |
+| validation | purchase | 8,814 | 80.3% | 63.0% |
+| validation | sale | 37,819 | 82.0% | 75.6% |
 
 ## Why eligible events have no price (Tier 3)
 
 | Period | Direction | Reason | Events |
 |---|---|---|---|
-| development | purchase | went_dark_but_still_filing | 4,910 |
-| development | purchase | delisted_or_acquired_likely | 3,577 |
-| development | purchase | price_mismatch | 390 |
+| development | purchase | delisted_or_acquired_likely | 7,304 |
+| development | purchase | went_dark_but_still_filing | 1,231 |
+| development | purchase | price_mismatch | 378 |
 | development | purchase | series_starts_after_event | 312 |
-| development | purchase | listed_but_provider_has_none | 283 |
-| development | sale | went_dark_but_still_filing | 18,759 |
-| development | sale | delisted_or_acquired_likely | 14,047 |
+| development | purchase | listed_but_provider_has_none | 207 |
+| development | sale | delisted_or_acquired_likely | 28,751 |
+| development | sale | went_dark_but_still_filing | 4,271 |
 | development | sale | series_starts_after_event | 883 |
-| development | sale | listed_but_provider_has_none | 759 |
-| development | sale | price_mismatch | 665 |
+| development | sale | price_mismatch | 681 |
+| development | sale | listed_but_provider_has_none | 315 |
 | development | sale | no_ticker | 14 |
-| validation | purchase | went_dark_but_still_filing | 1,644 |
-| validation | purchase | price_mismatch | 60 |
-| validation | purchase | listed_but_provider_has_none | 51 |
+| final_test | purchase | went_dark_but_still_filing | 498 |
+| final_test | purchase | delisted_or_acquired_likely | 374 |
+| final_test | purchase | listed_but_provider_has_none | 269 |
+| final_test | purchase | price_mismatch | 108 |
+| final_test | sale | went_dark_but_still_filing | 2,843 |
+| final_test | sale | delisted_or_acquired_likely | 1,110 |
+| final_test | sale | listed_but_provider_has_none | 502 |
+| final_test | sale | price_mismatch | 155 |
+| final_test | sale | series_starts_after_event | 2 |
+| validation | purchase | delisted_or_acquired_likely | 1,170 |
+| validation | purchase | went_dark_but_still_filing | 486 |
+| validation | purchase | price_mismatch | 39 |
+| validation | purchase | listed_but_provider_has_none | 32 |
 | validation | purchase | series_starts_after_event | 10 |
-| validation | sale | went_dark_but_still_filing | 6,468 |
-| validation | sale | listed_but_provider_has_none | 210 |
-| validation | sale | price_mismatch | 198 |
+| validation | sale | delisted_or_acquired_likely | 4,578 |
+| validation | sale | went_dark_but_still_filing | 1,976 |
+| validation | sale | price_mismatch | 169 |
+| validation | sale | listed_but_provider_has_none | 72 |
 | validation | sale | series_starts_after_event | 15 |
-| validation | sale | delisted_or_acquired_likely | 1 |
-| validation | sale | no_ticker | 1 |
+| validation | sale | no_ticker | 5 |

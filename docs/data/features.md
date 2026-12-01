@@ -1,8 +1,8 @@
 # Event features
 
-One row per insider event in `data/processed/features/event_features.parquet`, built by `uv run insider-whales build-features`. Every value uses only information public when the disclosure became available (acceptance time plus buffers); market features use bars strictly before the entry session; fundamentals are used from the day after the filing date. Returns in `event_outcomes.parquet` are computed only inside the development period (exits after 2020-12-31 are null), so no 2021+ price enters any result.
+One row per insider event in `data/processed/features/event_features.parquet`, built by `uv run insider-whales build-features`. Every value uses only information public when the disclosure became available (acceptance time plus buffers); market features use bars strictly before the entry session; fundamentals are used from the day after the filing date. Event rows run through the research cutoff (final-test end). Returns in `event_outcomes.parquet` are still censored at the development period end (exits after 2020-12-31 are null), so history features never read 2021+ prices.
 
-Events: 571,763; development events (2015-2020): 308,185. The last column is the share of development events with a non-null value (the mean over the matching columns).
+Events: 742,116; development events (2015-2020): 308,185. The last column is the share of development events with a non-null value (the mean over the matching columns).
 
 ## Transaction
 

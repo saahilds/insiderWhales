@@ -337,7 +337,8 @@ def test_symbol_without_history_is_provider_missing():
             {"A": {"status": "missing"}},
             False,
             None,
-            date(2022, 6, 1),
+            # went_dark: last_event on/after Jan 1 of (DATA_END.year - 1); DATA_END is 2026-09-30
+            date(2026, 6, 1),
             "went_dark_but_still_filing",
         ),
         (
@@ -386,30 +387,42 @@ def test_download_sees_splits_after_the_window_but_stores_nothing_after_it(tmp_p
 
     settings = load_settings(overrides={"paths": {"data_dir": str(tmp_path)}})
     requested = {}
+    # Beyond PRICE_END (2026-09-30) but still inside SPLIT_HORIZON (2026-12-31).
+    beyond = date(2026, 11, 10)
 
     def fetch(symbol, start, end):
         requested["end"] = end
-        hist = pd.concat(
-            [_hist(date(2019, 1, 2)), _hist(date(2024, 6, 10))]
-        )  # a 2024 bar and split are beyond the window
+        hist = pd.concat([_hist(date(2019, 1, 2)), _hist(beyond)])
         hist.loc[hist.index[-1], "Stock Splits"] = 10.0
         return hist
 
     provider = YFinanceProvider(fetch=fetch, pause_seconds=0, attempts=1, raw_dir=None)
     fetch_symbols(settings, ["SPL"], workers=1, provider=provider, say=lambda _: None)
     assert requested["end"] == SPLIT_HORIZON
+    assert PRICE_END < beyond <= SPLIT_HORIZON
     stored = pl.read_parquet(tmp_path / "processed" / "prices" / "by_symbol" / "SPL.parquet")
     assert stored["date"].max() <= PRICE_END
-    # The 2019 bar was adjusted for the 2024 split and is rebuilt to the price traded then.
+    # The 2019 bar was adjusted for the post-window split and is rebuilt to the price traded then.
     assert stored["close"].to_list() == pytest.approx([105.0])
     assert not (tmp_path / "processed" / "prices" / "actions_by_symbol" / "SPL.parquet").exists()
 
 
 def test_symbols_fetched_without_later_splits_are_fetched_again(tmp_path):
-    from insider_whales.ingestion.price_runner import is_final
+    from datetime import date
+
+    from insider_whales.ingestion.price_runner import SPLIT_HORIZON, is_final
 
     assert not is_final({"status": "ok", "split_horizon": "2022-12-31"})
     assert not is_final({"status": "ok"})
     assert not is_final({"status": "error"})
     assert is_final({"status": "missing"})
     assert not is_final({"status": "missing"}, retry_missing=True)
+    # Milestone 4: an ok fetch truncated at 2022 must be redone when PRICE_END extends.
+    short = {
+        "status": "ok",
+        "split_horizon": str(SPLIT_HORIZON),
+        "end": "2022-12-31",
+    }
+    assert is_final(short)
+    assert not is_final(short, required_end=date(2026, 9, 30))
+    assert is_final({**short, "end": "2026-09-30"}, required_end=date(2026, 9, 30))

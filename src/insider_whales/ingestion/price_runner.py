@@ -29,20 +29,38 @@ from insider_whales.io.manifest import Manifest
 log = logging.getLogger(__name__)
 
 PRICE_START = date(2011, 1, 1)  # one year before the first development-era events, for lookbacks
-PRICE_END = date(2022, 12, 31)
+# Research data cutoff (2026Q3). Pre-freeze Milestone 2/3 runs used 2022-12-31; Milestone 4
+# extends storage through the final-test window end.
+PRICE_END = date(2026, 9, 30)
 # Yahoo reports prices adjusted for every split up to today. Raw prices can only be rebuilt if
 # the download also covers the splits after PRICE_END, so the request runs to this date and the
 # bars (and actions) after PRICE_END are dropped before anything is stored.
 SPLIT_HORIZON = date(2026, 12, 31)
 
 
-def is_final(record: dict[str, Any] | None, retry_missing: bool = False) -> bool:
-    """A symbol needs no further request: no history (final), or prices fetched with splits."""
+def is_final(
+    record: dict[str, Any] | None,
+    retry_missing: bool = False,
+    *,
+    required_end: date | None = None,
+) -> bool:
+    """A symbol needs no further request: no history (final), or prices fetched with splits.
+
+    When `required_end` is set, an `ok` record only counts if its stored `end` covers that date
+    (so extending PRICE_END for Milestone 4 re-fetches symbols truncated at 2022-12-31).
+    """
     if not record:
         return False
     if record["status"] == "missing":
         return not retry_missing
-    return record["status"] == "ok" and record.get("split_horizon") == str(SPLIT_HORIZON)
+    if record["status"] != "ok" or record.get("split_horizon") != str(SPLIT_HORIZON):
+        return False
+    if required_end is None:
+        return True
+    rec_end = record.get("end")
+    if not rec_end:
+        return False
+    return date.fromisoformat(str(rec_end)) >= required_end
 
 
 def prices_dir(settings: Settings) -> Path:
@@ -107,7 +125,7 @@ def fetch_symbols(
     )
     manifest = status_manifest(settings)
     done = latest_status(manifest)
-    todo = [s for s in symbols if not is_final(done.get(s), retry_missing)]
+    todo = [s for s in symbols if not is_final(done.get(s), retry_missing, required_end=end)]
     by_symbol = prices_dir(settings) / "by_symbol"
     actions_dir = prices_dir(settings) / "actions_by_symbol"
     by_symbol.mkdir(parents=True, exist_ok=True)
