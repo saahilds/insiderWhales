@@ -10,4 +10,4 @@ params:
   - ceo
   - cfo
 strategy: S5_high_conviction
-verdict: PROMISING
+verdict: INCONCLUSIVE
