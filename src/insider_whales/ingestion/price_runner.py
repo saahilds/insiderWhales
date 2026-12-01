@@ -125,9 +125,7 @@ def fetch_symbols(
     )
     manifest = status_manifest(settings)
     done = latest_status(manifest)
-    todo = [
-        s for s in symbols if not is_final(done.get(s), retry_missing, required_end=end)
-    ]
+    todo = [s for s in symbols if not is_final(done.get(s), retry_missing, required_end=end)]
     by_symbol = prices_dir(settings) / "by_symbol"
     actions_dir = prices_dir(settings) / "actions_by_symbol"
     by_symbol.mkdir(parents=True, exist_ok=True)
