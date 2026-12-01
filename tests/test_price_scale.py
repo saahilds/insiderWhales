@@ -406,10 +406,21 @@ def test_download_sees_splits_after_the_window_but_stores_nothing_after_it(tmp_p
 
 
 def test_symbols_fetched_without_later_splits_are_fetched_again(tmp_path):
-    from insider_whales.ingestion.price_runner import is_final
+    from datetime import date
+
+    from insider_whales.ingestion.price_runner import SPLIT_HORIZON, is_final
 
     assert not is_final({"status": "ok", "split_horizon": "2022-12-31"})
     assert not is_final({"status": "ok"})
     assert not is_final({"status": "error"})
     assert is_final({"status": "missing"})
     assert not is_final({"status": "missing"}, retry_missing=True)
+    # Milestone 4: an ok fetch truncated at 2022 must be redone when PRICE_END extends.
+    short = {
+        "status": "ok",
+        "split_horizon": str(SPLIT_HORIZON),
+        "end": "2022-12-31",
+    }
+    assert is_final(short)
+    assert not is_final(short, required_end=date(2026, 9, 30))
+    assert is_final({**short, "end": "2026-09-30"}, required_end=date(2026, 9, 30))

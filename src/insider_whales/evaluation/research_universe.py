@@ -292,7 +292,11 @@ def _pct(x: float | None) -> str:
 
 def render_markdown(tiers: pl.DataFrame, settings: Settings) -> str:
     u = settings.universe
-    periods = [p for p in ("development", "validation") if p in set(tiers["period"].to_list())]
+    periods = [
+        p
+        for p in ("development", "validation", "final_test")
+        if p in set(tiers["period"].to_list())
+    ]
     lines = [
         "# Research-ready universe (tiers)",
         "",
