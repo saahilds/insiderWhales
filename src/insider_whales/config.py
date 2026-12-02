@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 from datetime import date
@@ -173,6 +174,35 @@ def load_settings(
 def load_watchlist(path: Path | str | None = None) -> list[str]:
     p = Path(path or REPO_ROOT / "configs" / "watchlist.yaml")
     return [t.strip().upper() for t in yaml.safe_load(p.read_text())["tickers"]]
+
+
+DEFAULT_REGIMES = REPO_ROOT / "configs" / "regimes.yaml"
+
+
+def load_regimes(path: Path | str | None = None) -> dict[str, tuple[date, date]]:
+    """Load inclusive market-regime windows from YAML (labels only; not research splits)."""
+    raw = yaml.safe_load(Path(path or DEFAULT_REGIMES).read_text())["regimes"]
+    out: dict[str, tuple[date, date]] = {}
+    for name, block in raw.items():
+        lo = date.fromisoformat(str(block["start"]))
+        hi = date.fromisoformat(str(block["end"]))
+        if lo > hi:
+            raise ValueError(f"regime {name!r} start {lo} is after end {hi}")
+        out[name] = (lo, hi)
+    ordered = sorted(out.items(), key=lambda kv: kv[1][0])
+    for (a, (_a_lo, a_hi)), (b, (b_lo, _)) in itertools.pairwise(ordered):
+        if a_hi >= b_lo:
+            raise ValueError(f"regimes {a!r} and {b!r} overlap ({a_hi} >= {b_lo})")
+    return out
+
+
+def regime_of(d: date, regimes: dict[str, tuple[date, date]] | None = None) -> str | None:
+    """Return the regime id containing `d`, or None if outside all labelled windows."""
+    windows = regimes if regimes is not None else load_regimes()
+    for name, (lo, hi) in windows.items():
+        if lo <= d <= hi:
+            return name
+    return None
 
 
 def sec_user_agent() -> str:

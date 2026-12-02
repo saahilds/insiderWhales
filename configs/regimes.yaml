@@ -1,0 +1,40 @@
+# Market-regime labels for stratified reporting.
+# Inclusive calendar bounds on first-executable session date.
+# Does NOT change configs/base.yaml train/val/final_test splits or frozen.lock.
+# See Project docs/regime-aware-splits.md (proposal). Exploratory / survivor-only.
+
+regimes:
+  pre_covid_late_cycle:
+    start: "2015-01-01"
+    end: "2020-02-18"
+    narrative: >
+      Post-crisis equity bull into late cycle; 2018Q4 vol spike; pre-pandemic
+      baseline for insider flow. Ends at the pre-COVID S&P peak eve.
+
+  covid_crash:
+    start: "2020-02-19"
+    end: "2020-03-23"
+    narrative: >
+      Pandemic shock and fastest equity drawdown on record; Fed emergency
+      cuts / QE. Very short window — weak as a standalone train/val block.
+
+  covid_recovery_boom:
+    start: "2020-03-24"
+    end: "2021-12-31"
+    narrative: >
+      Stimulus / reopening melt-up; growth and meme-stock excess; low real
+      rates. From the March 2020 trough through year-end 2021.
+
+  rate_hike_correction:
+    start: "2022-01-01"
+    end: "2022-12-31"
+    narrative: >
+      Hiking cycle, multiple compression, tech / overhiring correction;
+      2022 equity bear with late-year bounce kept in-block for labelling.
+
+  ai_tech_bull:
+    start: "2023-01-01"
+    end: "2026-09-30"
+    narrative: >
+      Post-ChatGPT AI / mega-cap tech bull through the research cutoff
+      (2026Q3). Aligns with current final_test calendar end.
