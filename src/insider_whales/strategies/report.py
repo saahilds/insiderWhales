@@ -7,6 +7,10 @@ from typing import Any
 import polars as pl
 
 from insider_whales.config import REPO_ROOT, Settings
+from insider_whales.evaluation.regimes import (
+    render_signal_regime_section,
+    signal_regime_summary,
+)
 from insider_whales.strategies.engine import (
     run_strategies,
     signal_summary,
@@ -22,7 +26,12 @@ LABEL = (
 
 
 def render_markdown(
-    settings: Settings, split: str, signals: pl.DataFrame, tiers: tuple[int, ...]
+    settings: Settings,
+    split: str,
+    signals: pl.DataFrame,
+    tiers: tuple[int, ...],
+    *,
+    by_regime: bool = False,
 ) -> str:
     lo, hi = getattr(settings.splits, split)
     totals = strategy_totals(signals)
@@ -82,6 +91,8 @@ def render_markdown(
         "spec's go/no-go sample bar; that is reported, not loosened.",
         "",
     ]
+    if by_regime:
+        lines += render_signal_regime_section(signals)
     return "\n".join(lines)
 
 
@@ -91,6 +102,8 @@ def run_signals(
     only: list[str] | None = None,
     tiers: tuple[int, ...] = (1,),
     allow_validation: bool = False,
+    *,
+    by_regime: bool = False,
 ) -> dict[str, Any]:
     signals = run_strategies(settings, split, only, tiers, allow_validation)
     out = settings.data_dir / "processed" / "signals"
@@ -98,8 +111,10 @@ def run_signals(
     signals.write_parquet(out / f"signals_{split}.parquet")
     doc = REPO_ROOT / "docs" / "results" / f"strategy-signals-{split}.md"
     doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text(render_markdown(settings, split, signals, tiers))
+    doc.write_text(render_markdown(settings, split, signals, tiers, by_regime=by_regime))
     rep = settings.reports_dir / "signals"
     rep.mkdir(parents=True, exist_ok=True)
     signal_summary(signals).write_csv(rep / f"summary_{split}.csv")
+    if by_regime:
+        signal_regime_summary(signals).write_csv(rep / f"summary_{split}_by_regime.csv")
     return {"signals": signals, "doc": doc}

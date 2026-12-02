@@ -129,6 +129,22 @@ def test_period_follows_the_configured_splits():
     ]
 
 
+def test_regime_sits_beside_period():
+    rows = [
+        event(0, entry_session=date(2018, 6, 4)),
+        event(1, entry_session=date(2020, 3, 2)),
+        event(2, entry_session=date(2022, 6, 1)),
+        event(3, entry_session=date(2024, 6, 3)),
+    ]
+    out = tiers_of(rows)
+    assert out["regime"].to_list() == [
+        "pre_covid_late_cycle",
+        "covid_crash",
+        "rate_hike_correction",
+        "ai_tech_bull",
+    ]
+
+
 def test_ticker_confidence_takes_the_best_rank_per_security_and_symbol():
     ident = pl.DataFrame(
         {

@@ -12,6 +12,7 @@ import polars as pl
 
 from insider_whales.calendar import get_calendar
 from insider_whales.config import Settings
+from insider_whales.evaluation.regimes import annotate_regime
 from insider_whales.guards import require_split_open, split_window
 from insider_whales.ingestion.price_runner import prices_dir
 from insider_whales.strategies.base import Strategy, empty_signals
@@ -82,15 +83,17 @@ def generate_for_split(
             pl.lit(None, dtype=pl.Int8).alias("tier"),
             pl.lit(None, dtype=pl.Date).alias("exit_session"),
             pl.lit(None, dtype=pl.Boolean).alias("horizon_complete"),
+            pl.lit(None, dtype=pl.String).alias("regime"),
         )
     cal = get_calendar(settings.calendar.exchange)
     exit_session = cal.shift_sessions(signals["entry_session"], strategy.holding_days)
-    return (
+    out = (
         signals.join(scoped.select("event_id", "tier"), on="event_id")
         .with_columns(exit_session.alias("exit_session"))
         .with_columns((pl.col("exit_session") <= hi).alias("horizon_complete"))
         .sort("decision_ts", "signal_id")
     )
+    return annotate_regime(out, date_col="entry_session")
 
 
 def run_strategies(

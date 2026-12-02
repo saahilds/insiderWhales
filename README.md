@@ -122,6 +122,18 @@ uv run insider-whales viability  # PASS/PROMISING/INCONCLUSIVE/FAIL + docs/resul
 
 S8 never re-fits on validation or final-test. Results stay labelled exploratory / survivor-only.
 
+## Regime-stratified reports (Option C)
+
+Calendar train/val/final-test splits and `frozen.lock` stay unchanged. Regime labels reinterpret existing artefacts:
+
+```bash
+uv run insider-whales regimes                              # list regime windows
+uv run insider-whales signals --split development --by-regime
+uv run insider-whales backtest --strategy S0_naive_buying --by-regime
+```
+
+Thin regime cells keep the 300-signal / 100-issuer sample bar (reported as INCONCLUSIVE / empty). Still exploratory / survivor-only.
+
 ## Report, pipeline and run manifest
 
 ```bash

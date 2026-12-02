@@ -21,6 +21,11 @@ from insider_whales.backtesting.portfolio import (
 )
 from insider_whales.backtesting.risk import RiskLimits
 from insider_whales.config import REPO_ROOT, Settings
+from insider_whales.evaluation.regimes import (
+    annotate_regime,
+    portfolio_regime_summary,
+    render_portfolio_regime_section,
+)
 from insider_whales.guards import require_split_open, split_window
 from insider_whales.ingestion.price_runner import prices_dir
 from insider_whales.strategies.engine import run_strategies
@@ -97,6 +102,7 @@ def run_backtest(
     cost_bps: float | None = None,
     max_positions: int | None = None,
     signals: pl.DataFrame | None = None,
+    by_regime: bool = False,
 ) -> dict[str, Any]:
     """Run one strategy portfolio over a research split and write parquet/markdown artefacts."""
     require_split_open(split, allow_validation=allow_validation)
@@ -145,7 +151,7 @@ def run_backtest(
                 "(run fetch-prices on a machine with the research data tree)"
             )
         result = PortfolioSimulator(cfg).run(signals, empty_prices)
-        return _write(settings, strategy, split, exit_rule, result, lo, hi)
+        return _write(settings, strategy, split, exit_rule, result, lo, hi, by_regime=by_regime)
 
     security_ids = signals["security_id"].unique().to_list()
     prices = _load_price_panel(settings, security_ids)
@@ -176,7 +182,7 @@ def run_backtest(
     result = PortfolioSimulator(cfg).run(
         signals, prices, sectors=sectors, actions=actions, opposing=opposing
     )
-    return _write(settings, strategy, split, exit_rule, result, lo, hi)
+    return _write(settings, strategy, split, exit_rule, result, lo, hi, by_regime=by_regime)
 
 
 def _write(
@@ -187,23 +193,33 @@ def _write(
     result: PortfolioResult,
     lo: date,
     hi: date,
+    *,
+    by_regime: bool = False,
 ) -> dict[str, Any]:
     out = settings.data_dir / "processed" / "portfolio" / split / strategy / exit_rule
     out.mkdir(parents=True, exist_ok=True)
-    result.trades.write_parquet(out / "trades.parquet")
+    trades = result.trades
+    if trades.height and "session" in trades.columns:
+        trades = annotate_regime(trades, date_col="session")
+    trades.write_parquet(out / "trades.parquet")
     result.rejections.write_parquet(out / "rejections.parquet")
-    result.equity_curve.write_parquet(out / "equity_curve.parquet")
+    equity = result.equity_curve
+    if equity.height and "session" in equity.columns:
+        equity = annotate_regime(equity, date_col="session")
+    equity.write_parquet(out / "equity_curve.parquet")
     result.open_at_end.write_parquet(out / "open_at_end.parquet")
 
     rep = settings.reports_dir / "portfolio"
     rep.mkdir(parents=True, exist_ok=True)
     stem = f"{strategy}_{split}_{exit_rule}"
-    result.equity_curve.write_csv(rep / f"equity_{stem}.csv")
+    equity.write_csv(rep / f"equity_{stem}.csv")
     result.rejections.write_csv(rep / f"rejections_{stem}.csv")
+    if by_regime:
+        portfolio_regime_summary(trades).write_csv(rep / f"regime_{stem}.csv")
 
     doc = REPO_ROOT / "docs" / "results" / f"portfolio-{strategy}-{split}-{exit_rule}.md"
     doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text(_markdown(strategy, split, exit_rule, result, lo, hi))
+    doc.write_text(_markdown(strategy, split, exit_rule, result, lo, hi, by_regime=by_regime))
     return {
         "result": result,
         "doc": doc,
@@ -219,33 +235,36 @@ def _markdown(
     result: PortfolioResult,
     lo: date,
     hi: date,
+    *,
+    by_regime: bool = False,
 ) -> str:
     s = result.summary
-    return "\n".join(
-        [
-            f"# Portfolio backtest: {strategy} / {split} / {exit_rule}",
-            "",
-            "> **Exploratory, survivor-only.** Free yfinance prices; delisted names are mostly "
-            "absent. Cash earns 0% in the baseline. Not valid for profitability conclusions.",
-            "",
-            f"Window: {lo} to {hi}. Exit rule: `{exit_rule}`.",
-            "",
-            "## Summary",
-            "",
-            f"- Initial capital: {s['initial_capital']:,.0f}",
-            f"- Final equity: {s['final_equity']:,.2f}",
-            f"- Total return: {s['total_return']:.2%}",
-            f"- Buys / sells: {s['n_buys']} / {s['n_sells']}",
-            f"- Rejections: {s['n_rejections']}",
-            f"- Total transaction costs: {s['total_costs']:,.2f}",
-            "",
-            "Rejected signals are in `rejections.parquet` with a reason code "
-            "(`insufficient_cash`, `max_positions`, `max_position_weight`, `max_sector_weight`, "
-            "`max_adv_participation`, `already_holding`, `missing_entry_price`, "
-            "`duplicate_issuer_same_day`, `size_rounds_to_zero`).",
-            "",
-        ]
-    )
+    lines = [
+        f"# Portfolio backtest: {strategy} / {split} / {exit_rule}",
+        "",
+        "> **Exploratory, survivor-only.** Free yfinance prices; delisted names are mostly "
+        "absent. Cash earns 0% in the baseline. Not valid for profitability conclusions.",
+        "",
+        f"Window: {lo} to {hi}. Exit rule: `{exit_rule}`.",
+        "",
+        "## Summary",
+        "",
+        f"- Initial capital: {s['initial_capital']:,.0f}",
+        f"- Final equity: {s['final_equity']:,.2f}",
+        f"- Total return: {s['total_return']:.2%}",
+        f"- Buys / sells: {s['n_buys']} / {s['n_sells']}",
+        f"- Rejections: {s['n_rejections']}",
+        f"- Total transaction costs: {s['total_costs']:,.2f}",
+        "",
+        "Rejected signals are in `rejections.parquet` with a reason code "
+        "(`insufficient_cash`, `max_positions`, `max_position_weight`, `max_sector_weight`, "
+        "`max_adv_participation`, `already_holding`, `missing_entry_price`, "
+        "`duplicate_issuer_same_day`, `size_rounds_to_zero`).",
+        "",
+    ]
+    if by_regime:
+        lines += render_portfolio_regime_section(result.trades)
+    return "\n".join(lines)
 
 
 def portfolio_data_ready(settings: Settings) -> bool:

@@ -27,6 +27,7 @@ import polars as pl
 
 from insider_whales.calendar import get_calendar
 from insider_whales.config import Settings
+from insider_whales.evaluation.regimes import annotate_regime
 from insider_whales.ingestion.price_runner import prices_dir
 
 CONFIDENCE_RANK = {"low": 1, "medium": 2, "high": 3}
@@ -105,7 +106,7 @@ def period_of(settings: Settings, sessions: pl.Series) -> pl.Series:
 
 
 def assign_tiers(events: pl.DataFrame, settings: Settings) -> pl.DataFrame:
-    """Add the eligibility flags, `tier`, `period`, `direction` and per-horizon `spans_<h>`."""
+    """Add eligibility flags, `tier`, `period`, `regime`, `direction`, and `spans_<h>`."""
     u = settings.universe
     cal = get_calendar(settings.calendar.exchange)
     min_rank = CONFIDENCE_RANK[u.min_mapping_confidence]
@@ -120,6 +121,7 @@ def assign_tiers(events: pl.DataFrame, settings: Settings) -> pl.DataFrame:
     ).with_columns(
         pl.col("entry_session").map_batches(lambda s: period_of(settings, s)).alias("period"),
     )
+    out = annotate_regime(out, date_col="entry_session")
     cap_rule = pl.col("mcap_ok")
     if u.unknown_market_cap == "admit":
         cap_rule = cap_rule | ~pl.col("mcap_known")
@@ -153,6 +155,7 @@ def build_event_tiers(settings: Settings) -> pl.DataFrame:
         "security_id",
         "direction",
         "period",
+        "regime",
         "entry_session",
         "price_status",
         "covered",
