@@ -8,10 +8,12 @@ import pytest
 
 from insider_whales.config import load_settings
 from insider_whales.evaluation.factors import (
+    REGIME_FACTOR_MIN_OBS,
     merge_factors,
     parse_ff5_csv,
     parse_mom_csv,
     regress_factors,
+    regress_factors_by_group,
     synthetic_factors,
 )
 from insider_whales.evaluation.metrics import (
@@ -27,6 +29,7 @@ from insider_whales.evaluation.placebos import (
     randomize_entry_dates,
     scheduled_vs_discretionary,
 )
+from insider_whales.evaluation.regimes import annotate_regime
 from insider_whales.evaluation.robustness import run_robustness
 
 SETTINGS = load_settings()
@@ -109,6 +112,46 @@ def test_factor_regression_recovers_known_alpha_and_beta():
     assert reg.alpha_daily == pytest.approx(0.0005, abs=0.0004)
     assert reg.betas["Mkt-RF"] == pytest.approx(1.2, abs=0.1)
     assert reg.r_squared > 0.9
+    assert reg.residual_std > 0
+    # Residual IR ≈ annualized alpha / residual vol.
+    assert reg.residual_ir == pytest.approx(
+        np.sqrt(252) * reg.alpha_daily / reg.residual_std, rel=1e-9
+    )
+
+
+def test_regress_factors_by_group_marks_thin_and_empty_regimes():
+    # Span pre-COVID + a few crash days so one cell is thin / INCONCLUSIVE.
+    factors = synthetic_factors(date(2019, 11, 1), 120, seed=11)
+    rng = np.random.default_rng(12)
+    ret = 0.0003 + 0.9 * factors["Mkt-RF"].to_numpy() + rng.normal(0, 0.002, factors.height)
+    panel = annotate_regime(
+        factors.select("date").with_columns(pl.Series("ret", ret) + factors["RF"]),
+        date_col="date",
+    )
+    grouped = regress_factors_by_group(
+        panel,
+        factors,
+        group_order=(
+            "pre_covid_late_cycle",
+            "covid_crash",
+            "covid_recovery_boom",
+            "rate_hike_correction",
+            "ai_tech_bull",
+        ),
+        nw_lags=2,
+    )
+    assert grouped.height == 5
+    by_id = {r["regime"]: r for r in grouped.iter_rows(named=True)}
+    # Later regimes fall outside the 2019–early-2020 toy panel.
+    assert by_id["rate_hike_correction"]["status"] == "empty"
+    assert by_id["ai_tech_bull"]["status"] == "empty"
+    pre = by_id["pre_covid_late_cycle"]
+    assert pre["n"] >= REGIME_FACTOR_MIN_OBS
+    assert pre["status"] == "ok"
+    assert pre["residual_ir"] is not None and pre["residual_ir"] == pre["residual_ir"]
+    # Crash / early-recovery cells are short → empty or INCONCLUSIVE (bar not lowered).
+    assert by_id["covid_crash"]["status"] in ("empty", "INCONCLUSIVE")
+    assert by_id["covid_recovery_boom"]["status"] in ("empty", "INCONCLUSIVE")
 
 
 # --- placebos ------------------------------------------------------------------------------
@@ -232,5 +275,73 @@ def test_run_robustness_end_to_end_synthetic(tmp_path, monkeypatch):
     assert result["doc"].exists()
     assert result["metrics"].height >= 2
     assert result["factors"].height == 1
+    assert "residual_ir" in result["factors"].columns
+    assert result["factors_by_regime"].height == 0  # default: no regime slice
     assert "actual" in result["placebos"]["placebo"].to_list()
     assert "plan_unknown" in result["placebos"]["placebo"].to_list()
+
+
+def test_run_robustness_by_regime_writes_stratified_factor_table(tmp_path, monkeypatch):
+    monkeypatch.setattr("insider_whales.evaluation.robustness.REPO_ROOT", tmp_path)
+    settings = load_settings(
+        overrides={"paths": {"data_dir": str(tmp_path), "reports_dir": str(tmp_path / "rep")}}
+    )
+    factors = synthetic_factors(date(2019, 6, 3), 200, seed=21)
+    sessions = factors["date"].to_list()
+    rng = np.random.default_rng(22)
+    rets = 0.0004 + 0.7 * factors["Mkt-RF"].to_numpy() + rng.normal(0, 0.002, factors.height)
+    equity = 100_000 * np.cumprod(1 + rets)
+    curve = pl.DataFrame(
+        {
+            "session": sessions,
+            "equity": equity,
+            "invested": np.clip(rng.random(factors.height), 0.2, 1.0),
+            "cash": 0.0,
+            "positions_value": equity,
+            "n_positions": 3,
+        }
+    )
+    result = run_robustness(
+        settings,
+        strategy="S0_test",
+        split="development",
+        equity=curve,
+        factors=factors,
+        seed=3,
+        by_regime=True,
+    )
+    by_reg = result["factors_by_regime"]
+    assert by_reg.height == 5
+    assert (tmp_path / "rep" / "robustness" / "factors_S0_test_development_by_regime.csv").exists()
+    text = result["doc"].read_text()
+    assert "Factor regression by regime" in text
+    assert "Residual IR" in text
+    assert "Option C" in text
+    # Default path without --by-regime stays free of the section.
+    bare = run_robustness(
+        settings,
+        strategy="S0_test",
+        split="development",
+        equity=curve,
+        factors=factors,
+        seed=3,
+        by_regime=False,
+    )
+    assert "Factor regression by regime" not in bare["doc"].read_text()
+
+
+def test_cli_robustness_help_mentions_by_regime():
+    from typer.testing import CliRunner
+
+    from insider_whales.cli import app
+
+    runner = CliRunner()
+    result = runner.invoke(app, ["robustness", "--help"])
+    assert result.exit_code == 0
+    plain = result.stdout.replace("\x1b[", "")
+    # Strip remaining ANSI-ish noise for Rich wraps.
+    import re
+
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.stdout)
+    assert "--by-regime" in plain
+    assert "residual" in plain.lower() or "regime" in plain.lower()

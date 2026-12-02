@@ -43,5 +43,5 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 
 ## Milestone 6: Regime-aware reporting (Option C)
 
-- [ ] PR 21 / M6a: regime-stratified signal & portfolio reports (`--by-regime`, `regimes` CLI); calendar splits + `frozen.lock` unchanged
-- [ ] M6b (follow-up): FF5+Mom × regime residual tables (exploratory)
+- [x] PR 21 / M6a: regime-stratified signal & portfolio reports (`--by-regime`, `regimes` CLI); calendar splits + `frozen.lock` unchanged
+- [ ] M6b: FF5+Mom × regime residual IR tables on frozen strategies (`robustness --by-regime`; exploratory)

@@ -189,7 +189,7 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 ## Benchmarks, factors and placebos (PR 16)
 
 - **Metrics.** `evaluation/metrics.py`: Sharpe, Sortino, information ratio, max drawdown, Calmar on daily returns / equity curves.
-- **Factors.** `evaluation/factors.py`: Ken French FF5 + momentum daily files (`insider-whales fetch-factors` → `data/raw/factors/`), OLS with Newey–West HAC errors, annualized alpha. Offline tests use a synthetic factor panel; the CSV parser stops before the annual section.
+- **Factors.** `evaluation/factors.py`: Ken French FF5 + momentum daily files (`insider-whales fetch-factors` → `data/raw/factors/`), OLS with Newey–West HAC errors, annualized alpha, residual IR (α / residual vol). `regress_factors_by_group` powers regime-sliced tables. Offline tests use a synthetic factor panel; the CSV parser stops before the annual section.
 - **Placebos.** `evaluation/placebos.py`: scrambled entry dates, permutation of outcomes, random same-sector controls, scheduled vs discretionary vs unknown plan-status buckets, exposure-matched benchmark (index return only on invested days), equal-weighted eligible universe.
 - **CLI.** `insider-whales robustness --strategy S0_naive_buying` reads a local portfolio equity curve and event-study rows when present and writes labelled tables under `docs/results/robustness-*.md`. No 2023+ returns.
 
@@ -207,7 +207,8 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **Decision.** Keep calendar splits in `configs/base.yaml` and the existing `frozen.lock` / M3–M5 claims. Do **not** change split dates, unfreeze, or re-run final-test as virgin OOS.
 - **Labels.** `configs/regimes.yaml` + `load_regimes` / `regime_of` (PR #23). Signals and event tiers carry a `regime` column beside `period`; portfolio trades/equity get `regime` from session dates when written.
 - **Reports.** `insider-whales signals --by-regime` and `backtest --by-regime` add per-split × per-regime tables. Thin cells (e.g. `covid_crash`, S5/S6) are marked **INCONCLUSIVE** / empty; the 300/100 sample bar is not lowered. `insider-whales regimes` lists windows.
-- **Honesty.** Val vs final-test must not be blended; read metrics by regime. FF5+Mom × regime tables are deferred to M6b.
+- **Honesty.** Val vs final-test must not be blended; read metrics by regime.
+- **M6b — Factor × regime.** `insider-whales robustness --by-regime` slices the equity-curve FF5+Mom regression by regime session labels and reports annualized alpha plus residual IR (appraisal ratio: α / residual vol). Cells with fewer than 40 overlapping factor days are **INCONCLUSIVE**; empty regimes stay visible. Reuses cached Ken French files / synthetic fixtures — no new paid data, no rewrite of `frozen.lock`, no virgin re-run of final-test.
 - **Label.** Exploratory / survivor-only throughout.
 
 ## Open issues

@@ -14,11 +14,12 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from insider_whales.config import REPO_ROOT, Settings
+from insider_whales.config import REPO_ROOT, Settings, load_regimes
 from insider_whales.evaluation.factors import (
     download_factors,
     load_factors_from_dir,
     regress_factors,
+    regress_factors_by_group,
     regression_to_row,
 )
 from insider_whales.evaluation.metrics import (
@@ -33,6 +34,7 @@ from insider_whales.evaluation.placebos import (
     randomize_entry_dates,
     scheduled_vs_discretionary,
 )
+from insider_whales.evaluation.regimes import OPTION_C_NOTE, annotate_regime
 from insider_whales.guards import require_split_open
 
 
@@ -56,8 +58,13 @@ def run_robustness(
     bench_daily: pl.DataFrame | None = None,
     universe_daily: pl.DataFrame | None = None,
     seed: int | None = None,
+    by_regime: bool = False,
 ) -> dict[str, Any]:
-    """Build robustness tables from provided frames or from on-disk artefacts when present."""
+    """Build robustness tables from provided frames or from on-disk artefacts when present.
+
+    When `by_regime` is true, also write FF5+Mom alpha / residual-IR tables sliced by
+    `configs/regimes.yaml` session labels (Option C; exploratory / survivor-only).
+    """
     require_split_open(split, allow_validation=allow_validation)
     seed = settings.seed if seed is None else seed
     out_dir = settings.data_dir / "processed" / "robustness" / split / strategy
@@ -72,6 +79,8 @@ def run_robustness(
     metric_rows: list[dict[str, Any]] = []
     factor_rows: list[dict[str, Any]] = []
     placebo_rows: list[dict[str, Any]] = []
+    factor_by_regime = pl.DataFrame()
+    return_panel: pl.DataFrame | None = None
 
     # --- portfolio equity curve metrics + exposure-matched SPY ----------------------------
     if equity is not None and equity.height >= 2:
@@ -112,15 +121,15 @@ def run_robustness(
                     )
                 )
         metric_rows.append(summarize_returns(rets, benchmark=bench, label=strategy))
+        return_panel = pl.DataFrame(
+            {
+                "date": equity.sort("session")["session"].to_list()[1:],
+                "ret": rets,
+            }
+        )
         if factors is not None:
-            panel = pl.DataFrame(
-                {
-                    "date": equity.sort("session")["session"].to_list()[1:],
-                    "ret": rets,
-                }
-            )
             try:
-                reg = regress_factors(panel, factors)
+                reg = regress_factors(return_panel, factors)
                 factor_rows.append(regression_to_row(reg, strategy))
             except ValueError:
                 pass
@@ -204,6 +213,16 @@ def run_robustness(
                     }
                 )
 
+    if by_regime and factors is not None and return_panel is not None and return_panel.height:
+        windows = load_regimes()
+        labelled = annotate_regime(return_panel, date_col="date")
+        factor_by_regime = regress_factors_by_group(
+            labelled,
+            factors,
+            group_col="regime",
+            group_order=tuple(windows.keys()),
+        )
+
     metrics = pl.DataFrame(metric_rows) if metric_rows else pl.DataFrame()
     factor_table = pl.DataFrame(factor_rows) if factor_rows else pl.DataFrame()
     placebos = pl.DataFrame(placebo_rows) if placebo_rows else pl.DataFrame()
@@ -217,13 +236,26 @@ def run_robustness(
     if placebos.height:
         placebos.write_parquet(out_dir / "placebos.parquet")
         placebos.write_csv(rep / f"placebos_{strategy}_{split}.csv")
+    if factor_by_regime.height:
+        factor_by_regime.write_parquet(out_dir / "factor_regression_by_regime.parquet")
+        factor_by_regime.write_csv(rep / f"factors_{strategy}_{split}_by_regime.csv")
 
     doc = REPO_ROOT / "docs" / "results" / f"robustness-{strategy}-{split}.md"
     doc.parent.mkdir(parents=True, exist_ok=True)
-    doc.write_text(_markdown(strategy, split, metrics, factor_table, placebos))
+    doc.write_text(
+        _markdown(
+            strategy,
+            split,
+            metrics,
+            factor_table,
+            placebos,
+            factors_by_regime=factor_by_regime if by_regime else None,
+        )
+    )
     return {
         "metrics": metrics,
         "factors": factor_table,
+        "factors_by_regime": factor_by_regime,
         "placebos": placebos,
         "doc": doc,
         "out_dir": out_dir,
@@ -249,12 +281,54 @@ def _table(frame: pl.DataFrame) -> str:
     return "\n".join([header, sep, *rows])
 
 
+def _regime_factor_section(factors_by_regime: pl.DataFrame) -> list[str]:
+    """Compact alpha / residual-IR markdown for stratified regime cells."""
+    lines = [
+        "## Factor regression by regime (FF5 + Mom)",
+        "",
+        OPTION_C_NOTE,
+        "",
+        "Residual IR is annualized alpha over residual volatility after FF5+Mom "
+        "(appraisal ratio). Thin cells (too few overlapping factor days, e.g. "
+        "`covid_crash`) stay **INCONCLUSIVE** / empty — no new virgin OOS claim.",
+        "",
+        "| Regime | n | Alpha (ann) | Alpha t | Residual IR | R² | Status |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    if factors_by_regime.height == 0:
+        lines.append("| — | 0 | — | — | — | — | empty |")
+        lines.append("")
+        return lines
+    for r in factors_by_regime.iter_rows(named=True):
+        regime = r.get("regime")
+        label = f"`{regime}`" if regime not in (None, "(unlabelled)") else "(unlabelled)"
+        if regime is None:
+            label = "(unlabelled)"
+        n = int(r["n"] or 0)
+        status = r.get("status") or "empty"
+        if status in ("empty", "INCONCLUSIVE") and r.get("alpha_ann") is None:
+            lines.append(f"| {label} | {n} | — | — | — | — | {status} |")
+            continue
+
+        def _fmt(v: Any) -> str:
+            return f"{v:.4g}" if isinstance(v, float) and v == v else "—"
+
+        lines.append(
+            f"| {label} | {n} | {_fmt(r.get('alpha_ann'))} | {_fmt(r.get('alpha_t'))} | "
+            f"{_fmt(r.get('residual_ir'))} | {_fmt(r.get('r_squared'))} | {status} |"
+        )
+    lines.append("")
+    return lines
+
+
 def _markdown(
     strategy: str,
     split: str,
     metrics: pl.DataFrame,
     factors: pl.DataFrame,
     placebos: pl.DataFrame,
+    *,
+    factors_by_regime: pl.DataFrame | None = None,
 ) -> str:
     lines = [
         f"# Robustness: {strategy} / {split}",
@@ -272,15 +346,34 @@ def _markdown(
         if factors.height
         else "_No overlapping factor panel (run `fetch-factors` or pass factors)._",
         "",
-        "## Placebos",
-        "",
-        _table(placebos) if placebos.height else "_No event-level returns supplied._",
-        "",
-        "Placebo notes: `permuted_returns` scrambles outcomes across events (null of no "
-        "cross-sectional structure); `vs_random_sector_controls` subtracts random same-sector "
-        "means; `plan_*` buckets are by Form 4 plan status (discretionary-only is thin before "
-        "April 2023). `random_entry_dates.parquet` holds scrambled entry dates for recomputing "
-        "forward returns on a machine with prices.",
-        "",
     ]
+    if factors_by_regime is not None:
+        if factors_by_regime.height:
+            lines.extend(_regime_factor_section(factors_by_regime))
+        else:
+            lines.extend(
+                [
+                    "## Factor regression by regime (FF5 + Mom)",
+                    "",
+                    OPTION_C_NOTE,
+                    "",
+                    "_No overlapping factor panel for regime slice "
+                    "(run `fetch-factors` or pass factors)._",
+                    "",
+                ]
+            )
+    lines.extend(
+        [
+            "## Placebos",
+            "",
+            _table(placebos) if placebos.height else "_No event-level returns supplied._",
+            "",
+            "Placebo notes: `permuted_returns` scrambles outcomes across events (null of no "
+            "cross-sectional structure); `vs_random_sector_controls` subtracts random same-sector "
+            "means; `plan_*` buckets are by Form 4 plan status (discretionary-only is thin before "
+            "April 2023). `random_entry_dates.parquet` holds scrambled entry dates for recomputing "
+            "forward returns on a machine with prices.",
+            "",
+        ]
+    )
     return "\n".join(lines)

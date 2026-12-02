@@ -9,6 +9,7 @@ exploratory / survivor-only when the left-hand side comes from free prices.
 from __future__ import annotations
 
 import io
+import math
 import zipfile
 from dataclasses import dataclass
 from datetime import date
@@ -29,6 +30,9 @@ MOM_URL = (
 )
 
 FACTOR_COLS = ("Mkt-RF", "SMB", "HML", "RMW", "CMA", "RF", "Mom")
+# Stratified residual-IR cells below this many overlapping factor days stay INCONCLUSIVE
+# even when OLS is mathematically identified (e.g. covid_crash ~1 month of sessions).
+REGIME_FACTOR_MIN_OBS = 40
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,8 @@ class FactorRegression:
     alpha_t: float
     alpha_ann: float
     r_squared: float
+    residual_std: float
+    residual_ir: float
     betas: dict[str, float]
     beta_ses: dict[str, float]
     factor_names: tuple[str, ...]
@@ -184,6 +190,13 @@ def regress_factors(
     ses = {n: float(model.bse[i]) for i, n in enumerate(names)}
     alpha = params["alpha"]
     alpha_se = ses["alpha"]
+    resid = np.asarray(model.resid, dtype=float)
+    residual_std = float(resid.std(ddof=1)) if len(resid) > 1 else float("nan")
+    # Appraisal / residual IR: annualized alpha over residual volatility.
+    if residual_std and np.isfinite(residual_std):
+        residual_ir = float(math.sqrt(sessions_per_year) * alpha / residual_std)
+    else:
+        residual_ir = float("nan")
     return FactorRegression(
         n=int(panel.height),
         alpha_daily=alpha,
@@ -191,6 +204,8 @@ def regress_factors(
         alpha_t=alpha / alpha_se if alpha_se else float("nan"),
         alpha_ann=alpha * sessions_per_year,
         r_squared=float(model.rsquared),
+        residual_std=residual_std,
+        residual_ir=residual_ir,
         betas={n: params[n] for n in factor_names},
         beta_ses={n: ses[n] for n in factor_names},
         factor_names=factor_names,
@@ -206,11 +221,106 @@ def regression_to_row(reg: FactorRegression, label: str) -> dict[str, Any]:
         "alpha_se": reg.alpha_se,
         "alpha_t": reg.alpha_t,
         "r_squared": reg.r_squared,
+        "residual_std": reg.residual_std,
+        "residual_ir": reg.residual_ir,
     }
     for name in reg.factor_names:
         row[f"beta_{name}"] = reg.betas[name]
         row[f"se_{name}"] = reg.beta_ses[name]
     return row
+
+
+def regress_factors_by_group(
+    returns: pl.DataFrame,
+    factors: pl.DataFrame,
+    *,
+    group_col: str = "regime",
+    return_col: str = "ret",
+    date_col: str = "date",
+    group_order: tuple[str, ...] | list[str] | None = None,
+    min_obs: int | None = None,
+    factor_names: tuple[str, ...] = ("Mkt-RF", "SMB", "HML", "RMW", "CMA", "Mom"),
+    nw_lags: int = 5,
+    sessions_per_year: int = 252,
+) -> pl.DataFrame:
+    """Run FF5+Mom per group (e.g. regime); thin groups are INCONCLUSIVE rows.
+
+    `returns` must include `date`, `ret`, and `group_col`. Missing / empty groups listed in
+    `group_order` still appear as empty cells so stratified tables stay complete.
+    """
+    need = min_obs if min_obs is not None else REGIME_FACTOR_MIN_OBS
+    empty_metrics = {
+        "alpha_daily": None,
+        "alpha_ann": None,
+        "alpha_se": None,
+        "alpha_t": None,
+        "r_squared": None,
+        "residual_std": None,
+        "residual_ir": None,
+        **{f"beta_{n}": None for n in factor_names},
+        **{f"se_{n}": None for n in factor_names},
+    }
+
+    if group_col not in returns.columns:
+        raise ValueError(f"regress_factors_by_group needs {group_col!r}")
+    ordered: list[str | None]
+    if group_order is not None:
+        ordered = list(group_order)  # type: ignore[arg-type]
+    else:
+        seen = returns[group_col].unique().to_list()
+        ordered = sorted((g for g in seen if g is not None), key=str)
+        if None in seen:
+            ordered.append(None)
+
+    rows: list[dict[str, Any]] = []
+    for group in ordered:
+        if group is None:
+            slice_ = returns.filter(pl.col(group_col).is_null())
+            regime_label = "(unlabelled)"
+            regime_id: str | None = None
+        else:
+            slice_ = returns.filter(pl.col(group_col) == group)
+            regime_label = str(group)
+            regime_id = str(group)
+        n_raw = int(slice_.height)
+        if n_raw == 0:
+            rows.append(
+                {
+                    "regime": regime_id,
+                    "label": regime_label,
+                    "n": 0,
+                    "status": "empty",
+                    **empty_metrics,
+                }
+            )
+            continue
+        try:
+            reg = regress_factors(
+                slice_,
+                factors,
+                return_col=return_col,
+                date_col=date_col,
+                factor_names=factor_names,
+                nw_lags=nw_lags,
+                sessions_per_year=sessions_per_year,
+            )
+        except ValueError:
+            rows.append(
+                {
+                    "regime": regime_id,
+                    "label": regime_label,
+                    "n": n_raw,
+                    "status": "INCONCLUSIVE",
+                    **empty_metrics,
+                }
+            )
+            continue
+        status = "ok" if reg.n >= need else "INCONCLUSIVE"
+        row = regression_to_row(reg, regime_label)
+        row["regime"] = regime_id
+        row["status"] = status
+        rows.append(row)
+    return pl.DataFrame(rows)
 
 
 def synthetic_factors(start: date, n: int, seed: int = 0) -> pl.DataFrame:
