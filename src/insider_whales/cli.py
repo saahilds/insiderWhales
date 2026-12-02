@@ -440,6 +440,15 @@ def research_universe(config: ConfigOpt = None) -> None:
 
 
 @app.command()
+def regimes(config: ConfigOpt = None) -> None:
+    """List market-regime label windows (Option C reporting; does not change splits)."""
+    from insider_whales.evaluation.regimes import render_regimes_list
+
+    _ = config  # reserved for future overrides of regimes.yaml path
+    typer.echo(render_regimes_list())
+
+
+@app.command()
 def signals(
     strategy: Annotated[
         list[str] | None,
@@ -452,6 +461,13 @@ def signals(
         bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
     ] = False,
     tiers: Annotated[str, typer.Option(help="Comma-separated tiers; default research-ready")] = "1",
+    by_regime: Annotated[
+        bool,
+        typer.Option(
+            "--by-regime",
+            help="Add per-regime breakdown tables (Option C; sample bar unchanged)",
+        ),
+    ] = False,
     config: ConfigOpt = None,
 ) -> None:
     """Generate strategy signals from Tier 1 events for one research split."""
@@ -464,6 +480,7 @@ def signals(
         strategy,
         tuple(int(t) for t in tiers.split(",")),
         allow_validation,
+        by_regime=by_regime,
     )
     typer.echo(f"{result['signals'].height:,} signals in {split}; wrote {result['doc']}")
 
@@ -499,6 +516,13 @@ def backtest(
     allow_validation: Annotated[
         bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
     ] = False,
+    by_regime: Annotated[
+        bool,
+        typer.Option(
+            "--by-regime",
+            help="Add per-regime trade breakdown (Option C; sample bar unchanged)",
+        ),
+    ] = False,
     config: ConfigOpt = None,
 ) -> None:
     """Run a cash-only portfolio backtest for one strategy (exploratory / survivor-only)."""
@@ -514,6 +538,7 @@ def backtest(
             allow_validation=allow_validation,
             cost_bps=cost_bps,
             max_positions=max_positions,
+            by_regime=by_regime,
         )
     except (FileNotFoundError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc

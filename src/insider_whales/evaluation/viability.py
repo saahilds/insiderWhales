@@ -158,7 +158,9 @@ def write_viability_report(
         "> **Exploratory, survivor-only.** Free yfinance prices; delisted names mostly absent. "
         "Go/no-go thresholds are research decision rules, not guarantees of statistical "
         "significance. Do not blend validation (2021–2022) and final-test (2023–2026Q3) into "
-        "one edge estimate.",
+        "one edge estimate. Regime protocol is **Option C**: calendar splits and M3–M5 claims "
+        "stay locked; read val vs final-test by regime (`insider-whales signals --by-regime` / "
+        "`backtest --by-regime`) rather than averaging across narratives.",
         "",
         f"Primary OOS window: **{lo} → {hi}**. Classifications use final-test sample size plus "
         "portfolio total return / equity-curve IR when a backtest artefact exists.",

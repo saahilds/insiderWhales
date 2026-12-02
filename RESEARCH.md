@@ -202,6 +202,14 @@ Time-boxed; stop rule: stop if the gain is under about 10 points of eligible eve
 - **CLI.** `insider-whales backtest --strategy S0_naive_buying --split development --exit-rule fixed_holding`. Writes trades/rejections/equity under `data/processed/portfolio/` and a labelled markdown note under `docs/results/`. Needs the local price tree (Saahil's machine); CI covers the simulator with synthetic fixtures only.
 - **Tests.** T14 (25 bps path), T15 (cash and whole shares), T16 (all four limits at the boundary), T9 integration (10:1 split mid-hold).
 
+## Regime-stratified reporting (Option C / M6a)
+
+- **Decision.** Keep calendar splits in `configs/base.yaml` and the existing `frozen.lock` / M3–M5 claims. Do **not** change split dates, unfreeze, or re-run final-test as virgin OOS.
+- **Labels.** `configs/regimes.yaml` + `load_regimes` / `regime_of` (PR #23). Signals and event tiers carry a `regime` column beside `period`; portfolio trades/equity get `regime` from session dates when written.
+- **Reports.** `insider-whales signals --by-regime` and `backtest --by-regime` add per-split × per-regime tables. Thin cells (e.g. `covid_crash`, S5/S6) are marked **INCONCLUSIVE** / empty; the 300/100 sample bar is not lowered. `insider-whales regimes` lists windows.
+- **Honesty.** Val vs final-test must not be blended; read metrics by regime. FF5+Mom × regime tables are deferred to M6b.
+- **Label.** Exploratory / survivor-only throughout.
+
 ## Open issues
 
 - **Two non-listed fund purchases are still classed open-market probable** (Muzinich BDC, Thrivent Church Loan & Income Fund; see Manual validation). The filing text cannot distinguish them from open-market purchases. They stay out of the conservative set (10% owner / placeholder or fund ticker) and the security master drops issuers without an exchange listing, so they never reach returns. Accepted as is.

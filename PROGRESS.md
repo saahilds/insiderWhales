@@ -35,8 +35,13 @@ Checklist by milestone. Each item lands in its own PR; tests named "T#" refer to
 
 ## Milestone 4: Out-of-sample evaluation
 
-- [ ] PR 19: ingest 2023–2026Q3, run frozen strategies once, final report (exploratory / survivor-only)
+- [x] PR 19: ingest 2023–2026Q3, run frozen strategies once, final report (exploratory / survivor-only)
 
 ## Milestone 5: Recommendation
 
-- [ ] PR 20: S8 combined signal, PASS/PROMISING/INCONCLUSIVE/FAIL classification, viability write-up
+- [x] PR 20: S8 combined signal, PASS/PROMISING/INCONCLUSIVE/FAIL classification, viability write-up
+
+## Milestone 6: Regime-aware reporting (Option C)
+
+- [ ] PR 21 / M6a: regime-stratified signal & portfolio reports (`--by-regime`, `regimes` CLI); calendar splits + `frozen.lock` unchanged
+- [ ] M6b (follow-up): FF5+Mom × regime residual tables (exploratory)
