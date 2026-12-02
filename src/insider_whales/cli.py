@@ -561,9 +561,18 @@ def fetch_factors_cmd(config: ConfigOpt = None) -> None:
 @app.command()
 def robustness(
     strategy: Annotated[str, typer.Option(help="Strategy id")] = "S0_naive_buying",
-    split: Annotated[str, typer.Option(help="warmup | development | validation")] = "development",
+    split: Annotated[
+        str, typer.Option(help="warmup | development | validation | final_test")
+    ] = "development",
     allow_validation: Annotated[
         bool, typer.Option(help="Deliberately open the validation split (2021-2022)")
+    ] = False,
+    by_regime: Annotated[
+        bool,
+        typer.Option(
+            "--by-regime",
+            help="Add FF5+Mom alpha / residual-IR tables by regime (Option C; exploratory)",
+        ),
     ] = False,
     config: ConfigOpt = None,
 ) -> None:
@@ -599,13 +608,16 @@ def robustness(
             allow_validation=allow_validation,
             events=events,
             equity=equity,
+            by_regime=by_regime,
         )
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
+    regime_n = result["factors_by_regime"].height if by_regime else 0
     typer.echo(
         f"{strategy}/{split}: metrics={result['metrics'].height} "
-        f"factors={result['factors'].height} placebos={result['placebos'].height}; "
-        f"wrote {result['doc']}"
+        f"factors={result['factors'].height} placebos={result['placebos'].height}"
+        + (f" factors_by_regime={regime_n}" if by_regime else "")
+        + f"; wrote {result['doc']}"
     )
 
 

@@ -89,9 +89,10 @@ Cash-only long portfolio over Tier 1 signals: whole shares, position/sector/ADV 
 ```bash
 uv run insider-whales fetch-factors          # Ken French FF5 + momentum daily (cached)
 uv run insider-whales robustness --strategy S0_naive_buying
+uv run insider-whales robustness --strategy S0_naive_buying --by-regime
 ```
 
-Compares a strategy's equity curve and event returns to SPY / exposure-matched / equal-weight universe benchmarks, runs FF5+Mom regressions, and reports placebos (permuted returns, random sector controls, plan-status buckets). Exploratory / survivor-only.
+Compares a strategy's equity curve and event returns to SPY / exposure-matched / equal-weight universe benchmarks, runs FF5+Mom regressions, and reports placebos (permuted returns, random sector controls, plan-status buckets). `--by-regime` adds per-regime alpha / residual-IR tables (Option C; thin cells INCONCLUSIVE). Exploratory / survivor-only.
 
 ## Sensitivity and experiment registry
 
@@ -130,9 +131,10 @@ Calendar train/val/final-test splits and `frozen.lock` stay unchanged. Regime la
 uv run insider-whales regimes                              # list regime windows
 uv run insider-whales signals --split development --by-regime
 uv run insider-whales backtest --strategy S0_naive_buying --by-regime
+uv run insider-whales robustness --strategy S0_naive_buying --by-regime
 ```
 
-Thin regime cells keep the 300-signal / 100-issuer sample bar (reported as INCONCLUSIVE / empty). Still exploratory / survivor-only.
+Thin regime cells keep the 300-signal / 100-issuer sample bar (reported as INCONCLUSIVE / empty). Factor residual-IR cells with fewer than 40 overlapping days are likewise INCONCLUSIVE. Still exploratory / survivor-only.
 
 ## Report, pipeline and run manifest
 
