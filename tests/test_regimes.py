@@ -1,5 +1,6 @@
 """Regime annotation and stratified report sections (Option C / M6a)."""
 
+import re
 from datetime import date
 
 import polars as pl
@@ -20,6 +21,12 @@ from insider_whales.evaluation.regimes import (
 from insider_whales.strategies.report import render_markdown
 
 runner = CliRunner()
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    """Strip Rich/Typer ANSI so flag names are contiguous for assertions."""
+    return _ANSI.sub("", text)
 
 
 def _signals(*rows: dict) -> pl.DataFrame:
@@ -157,9 +164,15 @@ def test_cli_regimes_lists_windows():
 
 
 def test_cli_signals_help_mentions_by_regime():
+    # Rich help under CI/FORCE_COLOR inserts ANSI between hyphens (e.g. -\x1b[1m-by…),
+    # so assert on stripped text; also confirm Click accepts the flag.
     result = runner.invoke(app, ["signals", "--help"])
     assert result.exit_code == 0
-    assert "--by-regime" in result.stdout
+    assert "--by-regime" in _plain(result.stdout)
     back = runner.invoke(app, ["backtest", "--help"])
     assert back.exit_code == 0
-    assert "--by-regime" in back.stdout
+    assert "--by-regime" in _plain(back.stdout)
+    # Unknown option would exit 2; missing data exits 1/2 after the flag is parsed.
+    accepted = runner.invoke(app, ["signals", "--by-regime", "--help"])
+    assert accepted.exit_code == 0
+    assert "--by-regime" in _plain(accepted.stdout)
